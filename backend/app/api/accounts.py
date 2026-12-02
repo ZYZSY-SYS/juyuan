@@ -79,6 +79,8 @@ def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
         co = db.execute(text("SELECT id,name,industry,province,city,contact_phone,data_source "
                              "FROM companies WHERE id=:i"), {"i": user.company_id}).mappings().first()
     return {"id": user.id, "username": user.username, "name": user.real_name,
+            "email": getattr(user, "email", None),
+            "position": getattr(user, "position", None),
             "role": user.role_code, "company_id": user.company_id,
             "is_owner": bool(getattr(user, "is_owner", 0)),
             "company_role": getattr(user, "company_role", "member"),

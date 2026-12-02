@@ -16,6 +16,7 @@ router = APIRouter(prefix="/api/profile", tags=["profile"])
 class ProfilePatch(BaseModel):
     real_name: str | None = Field(default=None, min_length=1, max_length=30)
     email: str | None = Field(default=None, max_length=100)
+    position: str | None = Field(default=None, max_length=30)
 
 
 @router.patch("/me")
@@ -127,3 +128,30 @@ def summary(user: User = Depends(current_user), db: Session = Depends(get_db)):
     his = db.execute(text("SELECT COUNT(DISTINCT company_id) FROM company_views WHERE user_id=:u"),
                      {"u": user.id}).scalar()
     return {"favorites": fav, "history": his}
+
+# ---------------- 意见反馈 ----------------
+class FeedbackIn(BaseModel):
+    content: str = Field(min_length=2, max_length=1000)
+    category: str = Field(default="功能建议", max_length=20)
+    contact: str | None = Field(default=None, max_length=60)
+
+
+@router.post("/feedback", status_code=201)
+def feedback(body: FeedbackIn, user: User = Depends(current_user),
+             db: Session = Depends(get_db)):
+    db.execute(text("""INSERT INTO feedback(user_id, company_id, category, content, contact)
+                       VALUES (:u,:c,:cat,:m,:ct)"""),
+               {"u": user.id, "c": user.company_id, "cat": body.category,
+                "m": body.content, "ct": body.contact})
+    fid = db.execute(text("SELECT LAST_INSERT_ID()")).scalar()
+    db.execute(text("INSERT INTO audit_logs(user_id, action, detail) VALUES (:u,'feedback',:d)"),
+               {"u": user.id, "d": f"feedback#{fid}"[:300]})
+    db.commit()
+    return {"id": fid, "ok": True, "hint": "已提交，感谢反馈"}
+
+
+@router.get("/feedback")
+def my_feedback(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    rows = [dict(r) for r in db.execute(text("""SELECT id, category, content, status, created_at
+        FROM feedback WHERE user_id=:u ORDER BY id DESC LIMIT 20"""), {"u": user.id}).mappings()]
+    return {"total": len(rows), "items": rows}
