@@ -28,6 +28,8 @@
   .menu button.active{background:var(--pri);color:#fff}
   .menu .dot{width:6px;height:6px;border-radius:50%;background:#64748b}
   .menu button.active .dot{background:#fff}
+  .menu .grp{font-size:11px;letter-spacing:2px;color:#5b6b82;padding:14px 12px 6px;text-transform:uppercase}
+  .menu .grp:first-child{padding-top:2px}
   .side-foot{margin-top:auto;padding:12px;font-size:12px;color:#64748b}
   .side-foot .who{color:#e2e8f0;font-size:13px;margin-bottom:6px}
   .logout{background:transparent;border:1px solid #334155;color:#cbd5e1;border-radius:8px;padding:7px 10px;width:100%;cursor:pointer;font:inherit}
@@ -85,12 +87,16 @@
   <aside>
     <div class="brand"><i></i>聚源工作台</div>
     <div class="menu" id="menu">
+      <div class="grp">业务</div>
       <button data-view="dashboard" class="active"><span class="dot"></span>概览</button>
       <button data-view="inbox"><span class="dot"></span>对接消息</button>
-      <button data-view="companies"><span class="dot"></span>企业库</button>
       <button data-view="matching"><span class="dot"></span>智能匹配</button>
       <button data-view="breakdown"><span class="dot"></span>需求拆解</button>
+      <div class="grp">资源</div>
+      <button data-view="companies"><span class="dot"></span>企业库</button>
       <button data-nav="/wall" onclick="location.href='/wall'"><span class="dot"></span>需求墙 / 广告位</button>
+      <div class="grp">管理</div>
+      <button data-view="team"><span class="dot"></span>团队与权限</button>
       <button data-view="deals"><span class="dot"></span>业务合同</button>
       <button data-view="finance"><span class="dot"></span>财务台账</button>
     </div>
@@ -163,6 +169,9 @@
             <option value="未标注">规模待核实</option>
           </select>
           <button class="btn" id="csearch">搜索</button>
+          <label class="btn ghost" style="cursor:pointer;margin:0">导入 CSV
+            <input type="file" id="cfile" accept=".csv,text/csv" style="display:none">
+          </label>
         </div>
         <div class="muted" id="cinfo" style="margin-bottom:8px">—</div>
         <div id="clist"></div>
@@ -190,6 +199,24 @@
       </div>
       <div class="card hide" id="bResult"><h3>拆解结果</h3><div id="bBody"></div></div>
       <div class="card"><h3>历史拆解</h3><div id="bHistory" class="muted">加载中…</div></div>
+    </div>
+
+    <!-- 团队 -->
+    <div id="v-team" class="hide">
+      <div class="grid2">
+        <div class="card"><h3>企业成员</h3><div id="memberList" class="muted">加载中…</div></div>
+        <div class="card"><h3>添加员工</h3>
+          <p class="muted" style="margin:0 0 10px">仅企业负责人可添加，员工用手机号登录后可查看本企业数据</p>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <input id="mName" placeholder="姓名" style="width:120px">
+            <input id="mPhone" placeholder="手机号" style="width:150px">
+            <input id="mPass" placeholder="初始密码≥6位" style="width:150px">
+          </div>
+          <div class="row" id="mPerms" style="margin-top:10px;gap:14px;flex-wrap:wrap"></div>
+          <div class="row" style="margin-top:12px"><button class="btn" id="mAdd">添加员工</button></div>
+        </div>
+      </div>
+      <div class="card"><h3>企业资料</h3><div id="companyBox" class="muted">加载中…</div></div>
     </div>
 
     <!-- 业务 -->
@@ -639,13 +666,100 @@ window.openBreakdown = async id => {
         : '<span class="pill bad">待补充</span>'}</td></tr>`).join('') + '</tbody></table>';
 };
 
+/* ---------- 团队与权限 ---------- */
+const PERM_LABELS = {view: '查看企业信息', edit_company: '维护企业资料', publish: '发布需求/广告',
+                     view_finance: '查看财务', manage_member: '管理员工'};
+
+async function viewTeam() {
+  const me = await api('/api/accounts/me');
+  const box = $('memberList');
+  box.classList.remove('muted');
+
+  // 权限勾选框
+  const perms = await api('/api/accounts/permissions');
+  $('mPerms').innerHTML = perms.all.map(p =>
+    `<label style="font-size:13px;color:var(--sub)"><input type="checkbox" value="${p.key}"
+       ${['view', 'publish'].includes(p.key) ? 'checked' : ''}> ${p.label}</label>`).join('');
+
+  const d = await api('/api/accounts/members');
+  if (!d.total) {
+    box.innerHTML = '<p class="muted">当前账号未绑定企业，或企业还没有成员</p>';
+  } else {
+    box.innerHTML = `<table><thead><tr><th>成员</th><th>角色</th><th>权限</th><th>操作</th></tr></thead><tbody>` +
+      d.items.map(m => `<tr>
+        <td>${m.real_name}<div class="muted">${m.username}${m.is_active ? '' : ' · 已停用'}</div></td>
+        <td><span class="pill ${m.is_owner ? '' : 'gray'}">${m.is_owner ? '负责人' : '员工'}</span></td>
+        <td>${m.perm_labels.map(x => `<span class="pill gray">${x}</span>`).join(' ')}</td>
+        <td>${(!m.is_owner && d.can_manage)
+          ? `<button class="btn ghost" onclick="editMember(${m.id})">改权限</button>
+             <button class="btn ghost" onclick="delMember(${m.id})">停用</button>` : '—'}</td>
+      </tr>`).join('') + '</tbody></table>';
+  }
+
+  // 企业资料
+  if (me.company) {
+    const c = me.company;
+    $('companyBox').classList.remove('muted');
+    $('companyBox').innerHTML = `<table><tbody>
+      <tr><td class="muted">企业</td><td><b>${c.name}</b></td></tr>
+      <tr><td class="muted">行业 / 地区</td><td>${c.industry || '—'} · ${c.province || ''}${c.city || ''}</td></tr>
+      <tr><td class="muted">联系方式</td><td>${c.contact_phone || '未填写（可联系平台补充）'}</td></tr>
+      <tr><td class="muted">数据来源</td><td>${c.data_source || '—'}</td></tr>
+      </tbody></table>
+      <p class="muted" style="margin-top:10px">企业资料维护接口已开放（PATCH /api/accounts/me/company），页面编辑表单待补。</p>`;
+  } else {
+    $('companyBox').innerHTML = '<p class="muted">当前账号未绑定企业</p>';
+  }
+}
+
+$('mAdd').onclick = async () => {
+  const perms = Array.from(document.querySelectorAll('#mPerms input:checked')).map(x => x.value);
+  const body = {
+    name: $('mName').value.trim(), phone: $('mPhone').value.trim(),
+    password: $('mPass').value, perms
+  };
+  if (!body.name || !/^1\d{10}$/.test(body.phone) || body.password.length < 6) {
+    toast('请填姓名、11 位手机号、至少 6 位密码'); return;
+  }
+  try {
+    const r = await api('/api/accounts/members', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+    });
+    toast(r.hint || '员工已添加');
+    $('mName').value = ''; $('mPhone').value = ''; $('mPass').value = '';
+    viewTeam();
+  } catch (e) { toast('添加失败：' + e.message); }
+};
+
+window.editMember = async uid => {
+  const all = Object.keys(PERM_LABELS);
+  const cur = prompt('输入权限（逗号分隔）：' + all.join(','), 'view,publish');
+  if (cur === null) return;
+  const perms = cur.split(/[,，\s]+/).filter(Boolean);
+  try {
+    await api('/api/accounts/members/' + uid, {
+      method: 'PATCH', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ perms })
+    });
+    toast('已更新权限'); viewTeam();
+  } catch (e) { toast('更新失败：' + e.message); }
+};
+
+window.delMember = async uid => {
+  if (!confirm('确认停用该员工？数据会保留')) return;
+  try {
+    await api('/api/accounts/members/' + uid, { method: 'DELETE' });
+    toast('已停用'); viewTeam();
+  } catch (e) { toast('停用失败：' + e.message); }
+};
+
 /* ---------- 路由 ---------- */
-const titles = {dashboard:'概览', inbox:'对接消息', companies:'企业库', matching:'智能匹配', breakdown:'需求拆解', deals:'业务合同', finance:'财务台账'};
+const titles = {dashboard:'概览', inbox:'对接消息', companies:'企业库', matching:'智能匹配', breakdown:'需求拆解', deals:'业务合同', finance:'财务台账', team:'团队与权限'};
 const renderers = {dashboard: viewDashboard, inbox: viewInbox, companies: searchCompanies,
-                   matching: viewMatching, breakdown: viewBreakdown, deals: viewContracts, finance: viewFinance};
+                   matching: viewMatching, breakdown: viewBreakdown, deals: viewContracts, finance: viewFinance, team: viewTeam};
 async function gotoView(v) {
   document.querySelectorAll('#menu button').forEach(x => x.classList.toggle('active', x.dataset.view === v));
-  ['dashboard','inbox','companies','matching','breakdown','deals','finance']
+  ['dashboard','inbox','companies','matching','breakdown','deals','finance','team']
     .forEach(k => $('v-' + k).classList.toggle('hide', k !== v));
   $('title').textContent = titles[v];
   await renderers[v]();

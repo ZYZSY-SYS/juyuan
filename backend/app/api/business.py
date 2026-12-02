@@ -27,11 +27,14 @@ def _new_no(prefix: str) -> str:
 
 
 def _scope_sql(user: User, alias: str = "d") -> tuple[str, dict]:
-    """数据范围：admin 全量 / manager 本部门 / sales 仅本人"""
+    """数据范围：admin 全量 / 绑定企业的账号看本企业 / manager 本部门 / sales 仅本人"""
     if user.role_code == "admin":
         return " 1=1 ", {}
+    if getattr(user, "company_id", None):
+        return (f" ({alias}.buyer_company_id = :cid OR {alias}.supplier_company_id = :cid) ",
+                {"cid": user.company_id})
     if user.role_code == "manager" and user.department_id:
-        return f" u.department_id = :dept ", {"dept": user.department_id}
+        return " u.department_id = :dept ", {"dept": user.department_id}
     return f" {alias}.owner_id = :uid ", {"uid": user.id}
 
 
@@ -73,10 +76,12 @@ def deal_detail(deal_id: int, user: User = Depends(current_user), db: Session = 
     deal = dict(deal)
     # 越权判定：非 admin 且不是本人/本部门 -> 403
     if user.role_code != "admin":
+        same_company = getattr(user, "company_id", None) in (
+            deal["buyer_company_id"], deal["supplier_company_id"])
         owner_dept = db.execute(text("SELECT department_id FROM users WHERE id=:i"),
                                 {"i": deal["owner_id"]}).scalar()
-        allowed = (deal["owner_id"] == user.id) or (
-            user.role_code == "manager" and owner_dept == user.department_id)
+        allowed = (same_company or deal["owner_id"] == user.id
+                   or (user.role_code == "manager" and owner_dept == user.department_id))
         if not allowed:
             raise HTTPException(403, "无权访问该对接记录")
     events = [dict(r) for r in db.execute(text("""
@@ -194,8 +199,13 @@ def create_contract(body: ContractIn, user: User = Depends(current_user), db: Se
 def _finance_scope(user: User) -> tuple[str, dict]:
     if user.role_code in ("admin", "finance"):
         return " 1=1 ", {}
-    cond, params = _scope_sql(user, "d")
-    return cond, params
+    perms = (getattr(user, "perms", "") or "").split(",")
+    if getattr(user, "company_id", None) and (getattr(user, "is_owner", 0) or "view_finance" in perms):
+        return (" (d.buyer_company_id = :cid OR d.supplier_company_id = :cid) ",
+                {"cid": user.company_id})
+    if getattr(user, "company_id", None):
+        return " 1=0 ", {}   # 企业成员但无财务权限 -> 看不到
+    return _scope_sql(user, "d")
 
 
 @router.get("/finance/summary")

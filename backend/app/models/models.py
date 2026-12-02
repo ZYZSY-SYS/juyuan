@@ -15,6 +15,9 @@ class User(Base):
     role_code: Mapped[str] = mapped_column(String(20))
     department_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     company_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    company_role: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    is_owner: Mapped[int] = mapped_column(Integer, default=0)
+    perms: Mapped[str | None] = mapped_column(String(200), nullable=True)
     is_active: Mapped[int] = mapped_column(Integer, default=1)
 
 
@@ -30,6 +33,9 @@ class Customer(Base):
     owner_id: Mapped[int] = mapped_column(Integer)
     department_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     company_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    company_role: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    is_owner: Mapped[int] = mapped_column(Integer, default=0)
+    perms: Mapped[str | None] = mapped_column(String(200), nullable=True)
     created_at: Mapped[str] = mapped_column(DateTime, server_default=func.now())
 
 

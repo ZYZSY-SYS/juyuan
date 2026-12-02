@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import csv
+import io
 import random
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -13,6 +15,15 @@ from ..models.models import User
 from .deps import current_user, get_db
 
 router = APIRouter(prefix="/api/accounts", tags=["accounts"])
+
+PERM_LABELS = {
+    "view": "查看企业信息",
+    "edit_company": "维护企业资料",
+    "publish": "发布需求/广告",
+    "view_finance": "查看财务",
+    "manage_member": "管理员工",
+}
+ALL_PERMS = ",".join(PERM_LABELS.keys())
 
 
 class RegisterIn(BaseModel):
@@ -28,14 +39,10 @@ class RegisterIn(BaseModel):
 
 @router.post("/register", status_code=201)
 def register(body: RegisterIn, db: Session = Depends(get_db)):
-    """企业自助入驻：建企业 + 建账号（角色 sales，绑定该企业）"""
-    exists = db.execute(text("SELECT id FROM users WHERE username=:u"), {"u": body.phone}).scalar()
-    if exists:
+    if db.execute(text("SELECT id FROM users WHERE username=:u"), {"u": body.phone}).scalar():
         raise HTTPException(409, "该手机号已注册，请直接登录")
-
-    dup = db.execute(text("SELECT id FROM companies WHERE name=:n"), {"n": body.company_name}).scalar()
-    if dup:
-        raise HTTPException(409, "该企业已存在，请联系平台认领账号")
+    if db.execute(text("SELECT id FROM companies WHERE name=:n"), {"n": body.company_name}).scalar():
+        raise HTTPException(409, "该企业已存在，请认领后使用")
 
     db.execute(text("""INSERT INTO companies
         (name, short_name, industry, province, city, main_products, scale,
@@ -45,26 +52,146 @@ def register(body: RegisterIn, db: Session = Depends(get_db)):
          "prov": body.province, "city": body.city, "mp": body.main_products,
          "cn": body.contact_name, "ph": body.phone})
     cid = db.execute(text("SELECT LAST_INSERT_ID()")).scalar()
-
     if body.industry:
         db.execute(text("INSERT IGNORE INTO company_tags(company_id,tag,kind,weight) "
                         "VALUES (:c,:t,'self',8)"), {"c": cid, "t": body.industry})
 
-    db.execute(text("""INSERT INTO users(username,password_hash,real_name,role_code,company_id)
-                       VALUES (:u,:p,:rn,'sales',:c)"""),
-               {"u": body.phone, "p": hash_password(body.password),
-                "rn": body.contact_name, "c": cid})
+    db.execute(text("""INSERT INTO users(username,password_hash,real_name,role_code,company_id,
+                       company_role,is_owner,perms)
+                       VALUES (:u,:p,:rn,'sales',:c,'owner',1,:perms)"""),
+               {"u": body.phone, "p": hash_password(body.password), "rn": body.contact_name,
+                "c": cid, "perms": ALL_PERMS})
     uid = db.execute(text("SELECT LAST_INSERT_ID()")).scalar()
     db.execute(text("INSERT INTO audit_logs(user_id, action, detail) VALUES (:u,'account.register',:d)"),
                {"u": uid, "d": f"company#{cid} {body.company_name}"[:300]})
     db.commit()
-
     token = create_token(uid, "sales", None)
     return {"token": token, "company_id": cid, "username": body.phone,
-            "user": {"id": uid, "name": body.contact_name, "role": "sales"},
+            "user": {"id": uid, "name": body.contact_name, "role": "sales", "is_owner": True},
             "hint": "注册成功，登录后即可发布需求与广告"}
 
 
+@router.get("/me")
+def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    co = None
+    if user.company_id:
+        co = db.execute(text("SELECT id,name,industry,province,city,contact_phone,data_source "
+                             "FROM companies WHERE id=:i"), {"i": user.company_id}).mappings().first()
+    return {"id": user.id, "username": user.username, "name": user.real_name,
+            "role": user.role_code, "company_id": user.company_id,
+            "is_owner": bool(getattr(user, "is_owner", 0)),
+            "company_role": getattr(user, "company_role", "member"),
+            "perms": (getattr(user, "perms", "") or "").split(",") if getattr(user, "perms", None) else [],
+            "company": dict(co) if co else None}
+
+
+@router.get("/permissions")
+def permissions(user: User = Depends(current_user)):
+    return {"all": [{"key": k, "label": v} for k, v in PERM_LABELS.items()]}
+
+
+# ---------------- 员工管理 ----------------
+@router.get("/members")
+def list_members(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if not user.company_id:
+        return {"total": 0, "items": [], "hint": "当前账号未绑定企业"}
+    rows = [dict(r) for r in db.execute(text("""
+        SELECT id, username, real_name, company_role, is_owner, is_active, perms, created_at
+        FROM users WHERE company_id=:c ORDER BY is_owner DESC, id"""), {"c": user.company_id}).mappings()]
+    for r in rows:
+        r["perms"] = (r["perms"] or "").split(",") if r["perms"] else []
+        r["perm_labels"] = [PERM_LABELS.get(p, p) for p in r["perms"]]
+    return {"total": len(rows), "items": rows, "can_manage": bool(getattr(user, "is_owner", 0))}
+
+
+class MemberIn(BaseModel):
+    name: str = Field(min_length=1, max_length=30)
+    phone: str = Field(pattern=r"^1\d{10}$")
+    password: str = Field(min_length=6, max_length=64)
+    perms: list[str] = Field(default_factory=lambda: ["view", "publish"])
+
+
+@router.post("/members", status_code=201)
+def add_member(body: MemberIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if not user.company_id:
+        raise HTTPException(422, "当前账号未绑定企业")
+    if not getattr(user, "is_owner", 0):
+        raise HTTPException(403, "只有企业负责人可以添加员工")
+    if db.execute(text("SELECT id FROM users WHERE username=:u"), {"u": body.phone}).scalar():
+        raise HTTPException(409, "该手机号已存在")
+    bad = [p for p in body.perms if p not in PERM_LABELS]
+    if bad:
+        raise HTTPException(422, f"未知权限: {bad}")
+
+    db.execute(text("""INSERT INTO users(username,password_hash,real_name,role_code,company_id,
+                       company_role,is_owner,perms)
+                       VALUES (:u,:p,:rn,'sales',:c,'member',0,:perms)"""),
+               {"u": body.phone, "p": hash_password(body.password), "rn": body.name,
+                "c": user.company_id, "perms": ",".join(body.perms)})
+    uid = db.execute(text("SELECT LAST_INSERT_ID()")).scalar()
+    db.execute(text("INSERT INTO audit_logs(user_id, action, detail) VALUES (:u,'member.add',:d)"),
+               {"u": user.id, "d": f"uid#{uid} {body.name} perms={body.perms}"[:300]})
+    db.commit()
+    return {"id": uid, "username": body.phone, "hint": f"员工已添加，用 {body.phone} 登录即可"}
+
+
+class MemberPatch(BaseModel):
+    name: str | None = None
+    perms: list[str] | None = None
+    is_active: bool | None = None
+
+
+@router.patch("/members/{uid}")
+def patch_member(uid: int, body: MemberPatch,
+                 user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if not getattr(user, "is_owner", 0):
+        raise HTTPException(403, "只有企业负责人可以调整权限")
+    target = db.execute(text("SELECT * FROM users WHERE id=:i"), {"i": uid}).mappings().first()
+    if not target or target["company_id"] != user.company_id:
+        raise HTTPException(404, "员工不存在或不属于本企业")
+    if target["is_owner"]:
+        raise HTTPException(403, "不能修改企业负责人的权限")
+
+    sets, params = [], {}
+    if body.name:
+        sets.append("real_name=:n")
+        params["n"] = body.name
+    if body.perms is not None:
+        bad = [p for p in body.perms if p not in PERM_LABELS]
+        if bad:
+            raise HTTPException(422, f"未知权限: {bad}")
+        sets.append("perms=:p")
+        params["p"] = ",".join(body.perms)
+    if body.is_active is not None:
+        sets.append("is_active=:a")
+        params["a"] = 1 if body.is_active else 0
+    if not sets:
+        return {"ok": True, "changed": 0}
+    params["uid"] = uid
+    db.execute(text(f"UPDATE users SET {', '.join(sets)} WHERE id=:uid"), params)
+    db.execute(text("INSERT INTO audit_logs(user_id, action, detail) VALUES (:u,'member.patch',:d)"),
+               {"u": user.id, "d": f"uid#{uid} {list(params.keys())}"[:300]})
+    db.commit()
+    return {"ok": True, "changed": len(sets)}
+
+
+@router.delete("/members/{uid}")
+def remove_member(uid: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if not getattr(user, "is_owner", 0):
+        raise HTTPException(403, "只有企业负责人可以移除员工")
+    target = db.execute(text("SELECT * FROM users WHERE id=:i"), {"i": uid}).mappings().first()
+    if not target or target["company_id"] != user.company_id:
+        raise HTTPException(404, "员工不存在或不属于本企业")
+    if target["is_owner"]:
+        raise HTTPException(403, "不能移除企业负责人")
+    db.execute(text("UPDATE users SET is_active=0 WHERE id=:i"), {"i": uid})
+    db.execute(text("INSERT INTO audit_logs(user_id, action, detail) VALUES (:u,'member.remove',:d)"),
+               {"u": user.id, "d": f"uid#{uid} disabled"[:300]})
+    db.commit()
+    return {"ok": True, "hint": "已停用（数据保留）"}
+
+
+# ---------------- 企业资料 ----------------
 @router.get("/me/company")
 def my_company(user: User = Depends(current_user), db: Session = Depends(get_db)):
     if not user.company_id:
@@ -92,9 +219,11 @@ class CompanyPatch(BaseModel):
 @router.patch("/me/company")
 def update_company(body: CompanyPatch, user: User = Depends(current_user),
                    db: Session = Depends(get_db)):
-    """企业维护自己的资料（联系方式由企业自己填，真实性由企业担保）"""
     if not user.company_id:
         raise HTTPException(422, "当前账号未绑定企业")
+    perms = (getattr(user, "perms", "") or "").split(",")
+    if not getattr(user, "is_owner", 0) and "edit_company" not in perms:
+        raise HTTPException(403, "没有维护企业资料的权限")
     fields = {k: v for k, v in body.model_dump().items() if v is not None}
     if not fields:
         return {"ok": True, "changed": 0}
@@ -105,36 +234,82 @@ def update_company(body: CompanyPatch, user: User = Depends(current_user),
     db.commit()
     return {"ok": True, "changed": len(fields)}
 
-class ClaimIn(BaseModel):
-    contact_name: str = Field(min_length=1, max_length=30)
-    phone: str = Field(pattern=r"^1\d{10}$")
-    password: str = Field(min_length=6, max_length=64)
+
+# ---------------- 批量导入企业（Excel/CSV） ----------------
+def _parse_csv(raw: bytes) -> list[dict]:
+    for enc in ("utf-8-sig", "gbk", "utf-8"):
+        try:
+            text_data = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
+        raise HTTPException(422, "无法识别文件编码，请存为 UTF-8 或 GBK 的 CSV")
+
+    rows = list(csv.DictReader(io.StringIO(text_data)))
+    if not rows:
+        raise HTTPException(422, "文件里没有数据行")
+    return rows
 
 
-@router.post("/claim/{cid}")
-def claim(cid: int, body: ClaimIn, db: Session = Depends(get_db)):
-    """企业认领：公开信息已入库，由企业本人认领后才补联系方式"""
-    co = db.execute(text("SELECT * FROM companies WHERE id=:i"), {"i": cid}).mappings().first()
-    if not co:
-        raise HTTPException(404, "企业不存在")
-    already = db.execute(text("SELECT username FROM users WHERE company_id=:i"), {"i": cid}).scalar()
-    if already:
-        raise HTTPException(409, "该企业已被认领，请用原账号登录或联系平台")
-    if db.execute(text("SELECT id FROM users WHERE username=:u"), {"u": body.phone}).scalar():
-        raise HTTPException(409, "该手机号已注册，请直接登录")
+@router.post("/import/companies")
+async def import_companies(file: UploadFile = File(...),
+                           user: User = Depends(current_user),
+                           db: Session = Depends(get_db)):
+    """导入企业公开信息（CSV/Excel 导出的 CSV）。平台管理员或企业负责人可用。"""
+    if user.role_code != "admin" and not getattr(user, "is_owner", 0):
+        raise HTTPException(403, "只有平台管理员或企业负责人可以导入")
+    raw = await file.read()
+    if len(raw) > 5 * 1024 * 1024:
+        raise HTTPException(422, "文件过大（上限 5MB）")
+    rows = _parse_csv(raw)
 
-    db.execute(text("""INSERT INTO users(username,password_hash,real_name,role_code,company_id)
-                       VALUES (:u,:p,:rn,'sales',:c)"""),
-               {"u": body.phone, "p": hash_password(body.password),
-                "rn": body.contact_name, "c": cid})
-    uid = db.execute(text("SELECT LAST_INSERT_ID()")).scalar()
-    db.execute(text("""UPDATE companies SET contact_name=:cn, contact_phone=:ph,
-                       data_source=CONCAT(COALESCE(data_source,'公开信息'),'·企业认领')
-                       WHERE id=:c"""), {"cn": body.contact_name, "ph": body.phone, "c": cid})
-    db.execute(text("INSERT INTO audit_logs(user_id, action, detail) VALUES (:u,'company.claim',:d)"),
-               {"u": uid, "d": f"company#{cid} {co['name']}"[:300]})
+    added = updated = skipped = 0
+    errors: list[str] = []
+    for i, row in enumerate(rows, 2):
+        name = (row.get("企业名称") or row.get("name") or "").strip()
+        if not name:
+            continue
+        vals = {
+            "credit_code": (row.get("统一社会信用代码") or "").strip() or None,
+            "legal_person": (row.get("法定代表人") or "").strip() or None,
+            "industry": (row.get("行业") or "").strip() or None,
+            "province": (row.get("省") or "").strip() or None,
+            "city": (row.get("市") or "").strip() or None,
+            "scale": (row.get("规模") or "").strip() or "未标注",
+            "main_products": (row.get("主营") or "").strip() or None,
+            "certifications": (row.get("认证") or "").strip() or None,
+            "address": (row.get("地址") or "").strip() or None,
+        }
+        for k in ("founded_year", "employees"):
+            v = (row.get("成立年份") if k == "founded_year" else row.get("员工数") or "").strip()
+            vals[k] = int(v) if v.isdigit() else None
+        cap = (row.get("注册资本万元") or "").strip()
+        vals["reg_capital"] = float(cap) if cap.replace(".", "", 1).isdigit() else None
+
+        hit = db.execute(text("SELECT id FROM companies WHERE name=:n"), {"n": name}).scalar()
+        try:
+            if hit:
+                sets = ", ".join(f"{k}=:{k}" for k in vals)
+                db.execute(text(f"UPDATE companies SET {sets} WHERE id=:cid"), {**vals, "cid": hit})
+                updated += 1
+                cid = hit
+            else:
+                cols = ", ".join(vals)
+                ph = ", ".join(["%s"] * len(vals))
+                db.execute(text(f"INSERT INTO companies (name,{cols},data_source) "
+                                f"VALUES (%s,{ph},'公开信息(导入)')"), (name, *vals.values()))
+                cid = db.execute(text("SELECT LAST_INSERT_ID()")).scalar()
+                added += 1
+            for t in [x.strip() for x in (row.get("标签") or "").split(";") if x.strip()]:
+                db.execute(text("INSERT IGNORE INTO company_tags(company_id,tag,kind,weight) "
+                                "VALUES (:c,:t,'imported',9)"), {"c": cid, "t": t})
+        except Exception as exc:
+            skipped += 1
+            if len(errors) < 5:
+                errors.append(f"第 {i} 行：{str(exc)[:80]}")
+    db.execute(text("INSERT INTO audit_logs(user_id, action, detail) VALUES (:u,'company.import',:d)"),
+               {"u": user.id, "d": f"added={added} updated={updated} skipped={skipped}"})
     db.commit()
-    token = create_token(uid, "sales", None)
-    return {"token": token, "company_id": cid, "username": body.phone,
-            "user": {"id": uid, "name": body.contact_name, "role": "sales"},
-            "hint": "认领成功，你现在可以维护企业资料并发布需求"}
+    return {"added": added, "updated": updated, "skipped": skipped,
+            "total_rows": len(rows), "errors": errors}
