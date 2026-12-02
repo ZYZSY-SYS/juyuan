@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>需求墙 · 聚源资源撮合平台</title>
+<style>
+  :root{--ink:#0a1018;--sub:#5d6b7d;--line:#e8edf4;--soft:#f7f9fc;--accent:#1d4ed8;--accent2:#38bdf8}
+  [data-palette="jade"]{--accent:#0f766e;--accent2:#34d399}
+  [data-palette="amber"]{--accent:#b45309;--accent2:#f59e0b}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.7 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--soft)}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+  header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  header .wrap{height:66px;display:flex;align-items:center;gap:22px}
+  .logo{display:flex;align-items:center;gap:9px;font-weight:700}
+  .logo i{width:24px;height:24px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:inline-block}
+  nav{margin-left:auto;display:flex;gap:22px;font-size:14px;color:#334155}
+  nav a:hover{color:var(--accent)}
+  .btn{border:1px solid #cfd9e6;background:#fff;padding:9px 18px;border-radius:9px;cursor:pointer;font:inherit}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{filter:brightness(1.06);color:#fff}
+  .hero{padding:40px 0 24px;background:#fff;border-bottom:1px solid var(--line)}
+  .hero h1{margin:0 0 8px;font-size:30px;letter-spacing:-.6px}
+  .hero p{margin:0;color:var(--sub)}
+  .tabs{display:flex;gap:8px;margin:22px 0 16px}
+  .tab{padding:9px 20px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;font:inherit}
+  .tab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  input,select,textarea{font:inherit;padding:10px 13px;border:1px solid #d6dfeb;border-radius:10px;background:#fff}
+  .filters input{flex:1;min-width:240px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:1000px){.grid{grid-template-columns:1fr 1fr}}
+  @media(max-width:700px){.grid{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;cursor:pointer;transition:.2s;display:flex;flex-direction:column;gap:10px}
+  .card:hover{transform:translateY(-3px);box-shadow:0 16px 34px rgba(10,16,24,.08)}
+  .card h3{margin:0;font-size:16px;line-height:1.5}
+  .card .meta{color:var(--sub);font-size:12.5px;display:flex;gap:12px;flex-wrap:wrap}
+  .pill{font-size:11.5px;padding:2px 9px;border-radius:99px;background:#eff6ff;color:var(--accent)}
+  .pill.gray{background:#f1f5f9;color:#475569}
+  .pill.ok{background:#dcfce7;color:#15803d}
+  .price{font-weight:700;color:var(--accent)}
+  .mask{position:fixed;inset:0;background:rgba(10,16,24,.5);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+  .mask.show{display:flex}
+  .modal{background:#fff;border-radius:16px;padding:26px;width:640px;max-width:96vw;max-height:88vh;overflow:auto}
+  .modal h3{margin:0 0 6px;font-size:19px}
+  .modal .row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .field{margin:12px 0}
+  .field label{display:block;font-size:12.5px;color:var(--sub);margin-bottom:6px}
+  .field input,.field select,.field textarea{width:100%}
+  textarea{min-height:90px;resize:vertical}
+  .muted{color:var(--sub);font-size:13px}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#0b1220;color:#fff;padding:11px 18px;border-radius:10px;font-size:13.5px;opacity:0;transition:.25s;z-index:90}
+  .toast.on{opacity:1}
+</style>
+</head>
+<body data-palette="ocean">
+<header><div class="wrap">
+  <div class="logo"><i></i>聚源 · 需求墙</div>
+  <nav>
+    <a href="/">平台首页</a>
+    <a href="/wall">需求墙</a>
+    <a href="#ads" id="adsLink">广告位</a>
+  </nav>
+  <button class="btn" id="loginBtn">登录</button>
+  <button class="btn primary" id="publishBtn">发布需求 / 广告</button>
+</div></header>
+
+<div class="hero"><div class="wrap">
+  <h1>把需求挂出来，让对的人找上你</h1>
+  <p>小企业也能发布采购需求与推广信息；平台用户可直接联系你，并在工作台生成一条可追踪的对接记录。</p>
+</div></div>
+
+<div class="wrap" style="padding:22px 24px 60px">
+  <div class="tabs">
+    <button class="tab on" data-type="需求">需求墙</button>
+    <button class="tab" data-type="广告">广告位</button>
+    <span class="muted" id="stat" style="margin-left:auto;align-self:center"></span>
+  </div>
+  <div class="filters">
+    <input id="q" placeholder="搜标题或内容，如：电芯、模具、物流">
+    <select id="cat"><option value="">全部分类</option></select>
+    <select id="region"><option value="">全部地区</option></select>
+    <button class="btn" id="searchBtn">搜索</button>
+  </div>
+  <div class="grid" id="list"></div>
+</div>
+
+<!-- 详情 -->
+<div class="mask" id="detailMask"><div class="modal">
+  <h3 id="dTitle">—</h3>
+  <div class="meta muted" id="dMeta" style="margin-bottom:10px"></div>
+  <p id="dContent" style="white-space:pre-wrap"></p>
+  <div id="dContact" class="muted"></div>
+  <div class="row">
+    <button class="btn primary" id="dContactBtn">联系 TA（生成对接）</button>
+    <button class="btn" id="dClose">关闭</button>
+  </div>
+</div></div>
+
+<!-- 发布 -->
+<div class="mask" id="pubMask"><div class="modal">
+  <h3>发布需求 / 广告</h3>
+  <p class="muted">管理员发布立即上线；其他角色需审核（默认为待审核）。</p>
+  <div class="field"><label>类型</label>
+    <select id="pType"><option>需求</option><option>广告</option></select></div>
+  <div class="field"><label>标题</label><input id="pTitle" placeholder="例：求购 10000mAh 聚合物电芯，月需 30 万只"></div>
+  <div class="field"><label>内容</label><textarea id="pContent" placeholder="规格、数量、交付要求、付款方式…"></textarea></div>
+  <div class="field"><label>分类</label><input id="pCat" placeholder="电芯 / 模具 / 物流 / 包装 …"></div>
+  <div class="field"><label>地区</label><input id="pRegion" placeholder="广东 / 浙江 …"></div>
+  <div class="field"><label>预算</label><input id="pBudget" placeholder="如 8-12 元/只，或面议"></div>
+  <div class="field"><label>联系电话</label><input id="pPhone" placeholder="13xxxxxxxxx"></div>
+  <div class="row">
+    <button class="btn primary" id="pSubmit">提交</button>
+    <button class="btn" id="pCancel">取消</button>
+  </div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const saved = localStorage.getItem('palette') || 'ocean';
+document.body.dataset.palette = saved;
+const token = localStorage.getItem('dsh_token');
+const user = JSON.parse(localStorage.getItem('dsh_user') || '{}');
+if (token) $('loginBtn').textContent = user.name ? user.name : '工作台';
+$('loginBtn').onclick = () => token ? location.href = '/app' : location.href = '/';
+
+let type = '需求', currentPost = null;
+
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg; el.classList.add('on');
+  clearTimeout(el.__t); el.__t = setTimeout(() => el.classList.remove('on'), 3000);
+}
+
+async function api(path, opt = {}) {
+  opt.headers = Object.assign(token ? { Authorization: 'Bearer ' + token } : {}, opt.headers || {});
+  const r = await fetch(path, opt);
+  const txt = await r.text();
+  let data = null;
+  try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = txt; }
+  if (!r.ok) throw new Error((data && data.detail) || txt || ('HTTP ' + r.status));
+  return data;
+}
+
+async function loadMeta() {
+  try {
+    const f = await api('/api/companies/facets');
+    const cats = [...new Set(f.industries.slice(0, 30).map(x => x.name))];
+    $('cat').innerHTML = '<option value="">全部分类</option>' + cats.map(c => `<option>${c}</option>`).join('');
+    $('region').innerHTML = '<option value="">全部地区</option>' + f.provinces.map(p => `<option>${p.name}</option>`).join('');
+  } catch (e) {}
+}
+
+async function loadList() {
+  const p = new URLSearchParams({ type });
+  if ($('q').value.trim()) p.set('q', $('q').value.trim());
+  if ($('cat').value) p.set('category', $('cat').value);
+  if ($('region').value) p.set('region', $('region').value);
+  $('list').innerHTML = '<p class="muted">加载中…</p>';
+  try {
+    const d = await api('/api/posts?' + p);
+    $('stat').textContent = `共 ${d.total} 条 · ${type}${d.logged_in ? '（已登录，可见联系方式）' : '（登录后可见联系方式）'}`;
+    $('list').innerHTML = d.items.length ? d.items.map(it => `
+      <div class="card" onclick="openDetail(${it.id})">
+        <h3>${it.title}</h3>
+        <div class="meta">
+          <span class="pill ${it.type === '广告' ? 'ok' : ''}">${it.type}</span>
+          ${it.category ? `<span class="pill gray">${it.category}</span>` : ''}
+          <span>${it.company_name || '—'}</span>
+          <span>${it.region || ''}</span>
+        </div>
+        <div class="meta">
+          ${it.budget ? `<span class="price">${it.budget}</span>` : ''}
+          <span>浏览 ${it.views}</span><span>联系 ${it.contacts}</span>
+        </div>
+      </div>`).join('') : '<p class="muted">还没有内容，点右上角发布第一条</p>';
+  } catch (e) {
+    $('list').innerHTML = `<p class="muted">加载失败：${e.message}</p>`;
+  }
+}
+
+window.openDetail = async id => {
+  try {
+    const d = await api('/api/posts/' + id);
+    currentPost = d;
+    $('dTitle').textContent = d.title;
+    $('dMeta').innerHTML = `<span class="pill">${d.type}</span> ${d.category || ''} · ${d.company_name || ''} · ${d.region || ''} · 预算 ${d.budget || '面议'}`;
+    $('dContent').textContent = d.content || '';
+    if (d.login_required) {
+      $('dContact').innerHTML = '🔒 联系方式登录后可见';
+      $('dContactBtn').style.display = 'none';
+    } else {
+      $('dContact').innerHTML = `联系方式：${d.contact_name || ''} ${d.contact_phone || ''} ${d.contact_wechat ? '（微信 ' + d.contact_wechat + '）' : ''}`;
+      $('dContactBtn').style.display = '';
+    }
+    $('detailMask').classList.add('show');
+  } catch (e) { toast('打开失败：' + e.message); }
+};
+
+$('dClose').onclick = () => $('detailMask').classList.remove('show');
+$('detailMask').onclick = e => { if (e.target === $('detailMask')) $('detailMask').classList.remove('show'); };
+$('dContactBtn').onclick = async () => {
+  if (!token) { toast('请先登录'); return; }
+  try {
+    const r = await api(`/api/posts/${currentPost.id}/contact`, { method: 'POST' });
+    toast('已生成对接 ' + r.deal_no + '，可在工作台查看');
+    setTimeout(() => location.href = '/app', 1200);
+  } catch (e) { toast('联系失败：' + e.message); }
+};
+
+$('publishBtn').onclick = () => {
+  if (!token) { toast('发布需要先登录'); setTimeout(() => location.href = '/', 900); return; }
+  $('pubMask').classList.add('show');
+};
+$('pCancel').onclick = () => $('pubMask').classList.remove('show');
+$('pubMask').onclick = e => { if (e.target === $('pubMask')) $('pubMask').classList.remove('show'); };
+$('pSubmit').onclick = async () => {
+  const body = {
+    type: $('pType').value, title: $('pTitle').value.trim(), content: $('pContent').value.trim(),
+    category: $('pCat').value.trim() || null, region: $('pRegion').value.trim() || null,
+    budget: $('pBudget').value.trim() || null, contact_phone: $('pPhone').value.trim() || null
+  };
+  if (body.title.length < 4) { toast('标题至少 4 个字'); return; }
+  try {
+    const r = await api('/api/posts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    toast(r.hint || ('已提交，状态：' + r.status));
+    $('pubMask').classList.remove('show');
+    loadList();
+  } catch (e) { toast('提交失败：' + e.message); }
+};
+
+document.querySelectorAll('.tab').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('on'));
+    t.classList.add('on'); type = t.dataset.type;
+    if (type === '广告') location.hash = 'ads';
+    loadList();
+  };
+});
+$('searchBtn').onclick = loadList;
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') loadList(); });
+$('cat').onchange = loadList; $('region').onchange = loadList;
+
+loadMeta(); loadList();
+</script>
+</body>
+</html>

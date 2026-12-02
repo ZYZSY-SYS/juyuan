@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .api import auth, breakdown, business, companies, customers, insight, matching
+from .api import auth, breakdown, business, companies, customers, insight, matching, posts
 from .core.config import settings
 
 app = FastAPI(title="客户赋能平台", version="0.1.0",
@@ -17,6 +17,7 @@ app.include_router(companies.router)
 app.include_router(business.router)
 app.include_router(insight.router)
 app.include_router(breakdown.router)
+app.include_router(posts.router)
 
 
 @app.get("/api/health", tags=["system"])
@@ -37,3 +38,6 @@ def matching_page():
 @app.get("/app", include_in_schema=False)
 def workspace():
     return FileResponse(_STATIC / "app.html")
+@app.get("/wall", include_in_schema=False)
+def demand_wall():
+    return FileResponse(_STATIC / "wall.html")

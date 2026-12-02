@@ -14,6 +14,7 @@ class User(Base):
     real_name: Mapped[str] = mapped_column(String(50))
     role_code: Mapped[str] = mapped_column(String(20))
     department_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    company_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     is_active: Mapped[int] = mapped_column(Integer, default=1)
 
 
@@ -28,6 +29,7 @@ class Customer(Base):
     level: Mapped[str] = mapped_column(String(20), default="C")
     owner_id: Mapped[int] = mapped_column(Integer)
     department_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    company_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[str] = mapped_column(DateTime, server_default=func.now())
 
 
