@@ -195,7 +195,9 @@ window.openDetail = async id => {
       $('dContact').innerHTML = '🔒 联系方式登录后可见';
       $('dContactBtn').style.display = 'none';
     } else {
-      $('dContact').innerHTML = `联系方式：${d.contact_name || ''} ${d.contact_phone || ''} ${d.contact_wechat ? '（微信 ' + d.contact_wechat + '）' : ''}`;
+      $('dContact').innerHTML = d.contact_phone
+        ? `联系方式：${d.contact_name || ''} ${d.contact_phone} ${d.contact_wechat ? '（微信 ' + d.contact_wechat + '）' : ''}`
+        : '🔒 该发布方未公开联系方式，点下方按钮由平台代撮合';
       $('dContactBtn').style.display = '';
     }
     $('detailMask').classList.add('show');
