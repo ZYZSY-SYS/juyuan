@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>聚源 · 工作台</title>
+<style>
+  :root{--ink:#0b1220;--sub:#5b6b82;--line:#e6ebf2;--pri:#1d4ed8;--soft:#f7f9fc;--ok:#16a34a;--warn:#d97706;--bad:#dc2626}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.7 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--soft)}
+  a{color:inherit;text-decoration:none}
+  .layout{display:grid;grid-template-columns:224px 1fr;min-height:100vh}
+  /* 左侧栏 */
+  aside{background:#0b1220;color:#cbd5e1;padding:20px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+  .brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;padding:6px 10px 22px}
+  .brand i{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,#1d4ed8,#0ea5e9);display:inline-block}
+  .menu{display:flex;flex-direction:column;gap:4px}
+  .menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;color:#cbd5e1;padding:10px 12px;border-radius:8px;font:inherit;cursor:pointer}
+  .menu button:hover{background:rgba(255,255,255,.07);color:#fff}
+  .menu button.active{background:var(--pri);color:#fff}
+  .menu .dot{width:6px;height:6px;border-radius:50%;background:#64748b}
+  .menu button.active .dot{background:#fff}
+  .side-foot{margin-top:auto;padding:12px;font-size:12px;color:#64748b}
+  .side-foot .who{color:#e2e8f0;font-size:13px;margin-bottom:6px}
+  .logout{background:transparent;border:1px solid #334155;color:#cbd5e1;border-radius:8px;padding:7px 10px;width:100%;cursor:pointer;font:inherit}
+  /* 主区 */
+  main{padding:26px 30px 60px;min-width:0}
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+  .top h1{font-size:22px;margin:0;letter-spacing:-.3px}
+  .top .hint{color:var(--sub);font-size:13px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+  .card h3{margin:0 0 12px;font-size:14px;color:var(--sub);font-weight:600;letter-spacing:.4px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+  .kpi b{display:block;font-size:26px;line-height:1.2}
+  .kpi span{color:var(--sub);font-size:12.5px}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+  th{color:var(--sub);font-size:12px;font-weight:600;letter-spacing:.3px}
+  tr:last-child td{border-bottom:0}
+  .pill{font-size:11.5px;padding:2px 9px;border-radius:99px;background:#eff6ff;color:var(--pri);white-space:nowrap}
+  .pill.gray{background:#f1f5f9;color:#475569}
+  .pill.ok{background:#dcfce7;color:#15803d}
+  .pill.warn{background:#fef3c7;color:#b45309}
+  .pill.bad{background:#fee2e2;color:#b91c1c}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  input,select,button{font:inherit}
+  input,select{padding:9px 12px;border:1px solid #d6dfeb;border-radius:9px;background:#fff}
+  .btn{background:var(--pri);color:#fff;border:1px solid var(--pri);padding:9px 16px;border-radius:9px;cursor:pointer}
+  .btn.ghost{background:#fff;color:var(--pri)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .hide{display:none!important}
+  .grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
+  @media(max-width:1000px){.layout{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}aside{position:static;height:auto}}
+  .timeline{list-style:none;padding:0;margin:0}
+  .timeline li{position:relative;padding:0 0 16px 20px;border-left:2px solid #e2e8f0;margin-left:4px}
+  .timeline li:last-child{border-color:transparent}
+  .timeline li:before{content:"";position:absolute;left:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--pri)}
+  .timeline b{display:block;font-size:13.5px}
+  .timeline span{color:var(--sub);font-size:12.5px}
+  pre{white-space:pre-wrap;background:#0b1220;color:#e2e8f0;padding:14px;border-radius:10px;font-size:12.5px;line-height:1.75}
+  .muted{color:var(--sub);font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand"><i></i>聚源工作台</div>
+    <div class="menu" id="menu">
+      <button data-view="dashboard" class="active"><span class="dot"></span>概览</button>
+      <button data-view="inbox"><span class="dot"></span>对接消息</button>
+      <button data-view="companies"><span class="dot"></span>企业库</button>
+      <button data-view="matching"><span class="dot"></span>智能匹配</button>
+      <button data-view="deals"><span class="dot"></span>业务合同</button>
+      <button data-view="finance"><span class="dot"></span>财务台账</button>
+    </div>
+    <div class="side-foot">
+      <div class="who" id="who">—</div>
+      <button class="logout" id="logout">退出登录</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="top">
+      <h1 id="title">概览</h1>
+      <div class="hint" id="hint"></div>
+    </div>
+
+    <!-- 概览 -->
+    <div id="v-dashboard">
+      <div class="kpis" id="kpis"></div>
+      <div class="grid2">
+        <div class="card"><h3>近期待办（对接）</h3><div id="todo"></div></div>
+        <div class="card"><h3>财务速览</h3><div id="finBrief"></div></div>
+      </div>
+    </div>
+
+    <!-- 对接 -->
+    <div id="v-inbox" class="hide">
+      <div class="grid2">
+        <div class="card"><h3>对接记录</h3><div id="dealList"></div></div>
+        <div class="card" id="dealDetailCard"><h3>详情</h3><div id="dealDetail" class="muted">左侧点一条对接查看详情与时间线</div></div>
+      </div>
+    </div>
+
+    <!-- 企业库 -->
+    <div id="v-companies" class="hide">
+      <div class="card">
+        <div class="row" style="margin-bottom:12px">
+          <input id="cq" placeholder="企业名称 / 简称 / 城市" style="flex:1;min-width:220px">
+          <select id="cind"></select>
+          <select id="cprov"></select>
+          <button class="btn" id="csearch">搜索</button>
+        </div>
+        <div class="muted" id="cinfo" style="margin-bottom:8px">—</div>
+        <div id="clist"></div>
+      </div>
+    </div>
+
+    <!-- 匹配 -->
+    <div id="v-matching" class="hide">
+      <div class="grid2">
+        <div class="card"><h3>采购需求（点一条发起匹配）</h3><div id="demList"></div></div>
+        <div class="card"><h3>匹配结果</h3><div id="matchOut" class="muted">尚未发起匹配</div></div>
+      </div>
+      <div class="card hide" id="scriptCard"><h3>对接话术</h3><pre id="scriptBox"></pre></div>
+    </div>
+
+    <!-- 业务 -->
+    <div id="v-deals" class="hide">
+      <div class="card"><h3>合同</h3><div id="ctList"></div></div>
+    </div>
+
+    <!-- 财务 -->
+    <div id="v-finance" class="hide">
+      <div class="kpis" id="finKpis"></div>
+      <div class="card"><h3>应收台账</h3><div id="rcvList"></div></div>
+    </div>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const token = localStorage.getItem('dsh_token');
+if (!token) location.href = '/';
+const user = JSON.parse(localStorage.getItem('dsh_user') || '{}');
+$('who').textContent = `${user.name || ''} · ${user.role || ''}`;
+$('logout').onclick = () => { localStorage.clear(); location.href = '/'; };
+
+async function api(path, opt = {}) {
+  opt.headers = Object.assign({ Authorization: 'Bearer ' + token }, opt.headers || {});
+  const r = await fetch(path, opt);
+  if (r.status === 401) { localStorage.clear(); location.href = '/'; throw new Error('401'); }
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+const money = n => '¥' + (+n).toLocaleString('zh-CN', {maximumFractionDigits: 2});
+const pill = s => {
+  const map = {'待联系':'gray','沟通中':'','已报价':'warn','已签约':'ok','已终止':'bad',
+               '未收':'warn','部分':'','已收':'ok','草稿':'gray','执行中':''};
+  return `<span class="pill ${map[s] ?? ''}">${s}</span>`;
+};
+
+/* ---------- 概览 ---------- */
+async function viewDashboard() {
+  const [deals, fin, contracts] = await Promise.all([
+    api('/api/deals'), api('/api/finance/summary'), api('/api/contracts')]);
+  const byStatus = {};
+  deals.forEach(d => byStatus[d.status] = (byStatus[d.status] || 0) + 1);
+  $('kpis').innerHTML = [
+    ['对接进行中', deals.filter(d => !['已签约','已终止'].includes(d.status)).length, '条'],
+    ['已签约', byStatus['已签约'] || 0, '条'],
+    ['合同', contracts.length, '份'],
+    ['应收未收', money(fin.outstanding), ''],
+  ].map(([k, v]) => `<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
+
+  const todo = deals.filter(d => d.next_at && d.days_left !== null && d.days_left <= 7)
+                    .sort((a, b) => a.days_left - b.days_left);
+  $('todo').innerHTML = todo.length ? `<table><thead><tr><th>对接</th><th>下一步</th><th>期限</th></tr></thead><tbody>` +
+    todo.map(d => `<tr><td>${d.title}<div class="muted">${d.buyer_name} → ${d.supplier_name}</div></td>
+      <td>${d.next_action || '—'}</td>
+      <td>${d.days_left <= 0 ? '<span class="pill bad">已逾期</span>' : `<span class="pill warn">${d.days_left} 天</span>`}</td></tr>`).join('') +
+    '</tbody></table>' : '<p class="muted">暂无 7 天内到期的待办</p>';
+
+  $('finBrief').innerHTML = `
+    <table><tbody>
+      <tr><td>应收总额</td><td style="text-align:right"><b>${money(fin.due)}</b></td></tr>
+      <tr><td>已收</td><td style="text-align:right;color:#16a34a"><b>${money(fin.paid)}</b></td></tr>
+      <tr><td>未收</td><td style="text-align:right"><b>${money(fin.outstanding)}</b></td></tr>
+      <tr><td>逾期笔数</td><td style="text-align:right"><b>${fin.overdue_count} 笔 / ${money(fin.overdue_amount)}</b></td></tr>
+    </tbody></table>`;
+}
+
+/* ---------- 对接 ---------- */
+async function viewInbox() {
+  const deals = await api('/api/deals');
+  $('dealList').innerHTML = `<table><thead><tr><th>对接</th><th>状态</th><th>金额</th></tr></thead><tbody>` +
+    deals.map(d => `<tr onclick="openDeal(${d.id})" style="cursor:pointer">
+      <td>${d.title}<div class="muted">${d.buyer_name} → ${d.supplier_name}</div></td>
+      <td>${pill(d.status)}</td><td>${d.amount ? money(d.amount) : '—'}</td></tr>`).join('') +
+    '</tbody></table>';
+}
+
+window.openDeal = async id => {
+  const d = await api('/api/deals/' + id);
+  $('dealDetail').classList.remove('muted');
+  $('dealDetail').innerHTML = `
+    <div style="margin-bottom:10px"><b>${d.title}</b> ${pill(d.status)}</div>
+    <div class="muted">${d.buyer_name} → ${d.supplier_name} · 负责人 ${d.owner_name || '—'}</div>
+    <div class="muted">金额：${d.amount ? money(d.amount) : '待定'} · 下一步：${d.next_action || '—'}（${d.next_at || '未设'}）</div>
+    <div style="margin:14px 0 8px"><b>流转到</b></div>
+    <div class="row" id="statusBtns">${d.statuses.map(s =>
+      `<button class="btn ghost" onclick="setStatus(${d.id},'${s}')">${s}</button>`).join('')}</div>
+    <div style="margin:16px 0 8px"><b>时间线</b></div>
+    <ul class="timeline">${d.events.map(e => `<li><b>${e.from_status ? e.from_status + ' → ' : ''}${e.to_status}</b>
+      <span>${e.note || ''} · ${e.operator_name || ''} · ${e.created_at.replace('T',' ').slice(0,16)}</span></li>`).join('')}</ul>`;
+};
+
+window.setStatus = async (id, st) => {
+  await api(`/api/deals/${id}/status`, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({to_status: st, note: `工作台手动流转到 ${st}`})
+  });
+  await openDeal(id); await viewInbox();
+};
+
+/* ---------- 企业库 ---------- */
+async function initCompanies() {
+  const f = await api('/api/companies/facets');
+  $('cind').innerHTML = '<option value="">全部行业</option>' + f.industries.map(x => `<option value="${x.name}">${x.name}（${x.count}）</option>`).join('');
+  $('cprov').innerHTML = '<option value="">全部地区</option>' + f.provinces.map(x => `<option value="${x.name}">${x.name}（${x.count}）</option>`).join('');
+}
+async function searchCompanies() {
+  const p = new URLSearchParams({size: 30});
+  if ($('cq').value.trim()) p.set('q', $('cq').value.trim());
+  if ($('cind').value) p.set('industry', $('cind').value);
+  if ($('cprov').value) p.set('province', $('cprov').value);
+  const d = await api('/api/companies?' + p);
+  $('cinfo').textContent = `共 ${d.total} 家企业（显示前 ${d.items.length} 条）`;
+  $('clist').innerHTML = `<table><thead><tr><th>企业</th><th>行业</th><th>地区</th></tr></thead><tbody>` +
+    d.items.map(c => `<tr><td>${c.name}</td><td><span class="pill">${c.industry}</span></td>
+      <td class="muted">${c.province} · ${c.city}</td></tr>`).join('') + '</tbody></table>';
+}
+
+/* ---------- 匹配 ---------- */
+async function viewMatching() {
+  const d = await api('/api/matching/demands');
+  $('demList').innerHTML = d.map(x => `<div class="card" style="padding:12px;cursor:pointer;margin-bottom:8px"
+      onclick="runMatch(${x.id})">
+      <b>${x.title}</b> ${pill(x.category)}
+      <div class="muted">${x.short_name} · 月需 ${x.monthly_qty || '面议'} · ${x.region}</div></div>`).join('');
+}
+window.runMatch = async id => {
+  $('matchOut').classList.remove('muted');
+  $('matchOut').textContent = '匹配中…';
+  const d = await api('/api/matching/match/' + id, {method: 'POST'});
+  $('scriptCard').classList.add('hide');
+  $('matchOut').innerHTML = `<div class="muted">命中 ${d.count} 条 · ${d.elapsed_ms}ms · 降级=${{'true':'是','false':'否'}[String(d.degraded)]}</div>` +
+    d.matches.map(m => `<div style="border-bottom:1px solid #f1f5f9;padding:10px 0">
+      <div class="row" style="justify-content:space-between">
+        <b>${m.company}</b><span class="pill">${m.score} 分</span></div>
+      <div class="muted">${m.title} · ${m.reason}</div></div>`).join('') +
+    `<div class="row" style="margin-top:12px"><button class="btn" onclick="genScript(${id})">生成对接话术</button></div>`;
+};
+window.genScript = async demandId => {
+  const list = await api('/api/matching/matches?demand_id=' + demandId);
+  if (!list.length) return alert('没有匹配记录');
+  const r = await api('/api/matching/script/' + list[0].id, {method: 'POST'});
+  $('scriptCard').classList.remove('hide');
+  $('scriptBox').textContent = r.script;
+};
+
+/* ---------- 业务 ---------- */
+async function viewContracts() {
+  const d = await api('/api/contracts');
+  $('ctList').innerHTML = `<table><thead><tr><th>合同号</th><th>标题</th><th>金额</th><th>状态</th><th>应收</th></tr></thead><tbody>` +
+    d.map(c => `<tr><td>${c.contract_no}</td><td>${c.title}</td><td>${money(c.amount)}</td>
+      <td>${pill(c.status)}</td><td>${c.receivable_count} 条</td></tr>`).join('') + '</tbody></table>';
+}
+
+/* ---------- 财务 ---------- */
+async function viewFinance() {
+  const [f, list] = await Promise.all([api('/api/finance/summary'), api('/api/finance/receivables')]);
+  $('finKpis').innerHTML = [
+    ['应收总额', money(f.due)], ['已收', money(f.paid)],
+    ['未收', money(f.outstanding)], ['逾期', `${f.overdue_count} 笔`]
+  ].map(([k, v]) => `<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
+
+  $('rcvList').innerHTML = `<table><thead><tr><th>合同</th><th>应收</th><th>已收</th><th>到期</th><th>状态</th><th>操作</th></tr></thead><tbody>` +
+    list.map(r => `<tr><td>${r.contract_no}<div class="muted">${r.contract_title}</div></td>
+      <td>${money(r.amount_due)}</td><td>${money(r.amount_paid)}</td>
+      <td>${r.due_date || '—'}${r.overdue ? ' <span class="pill bad">逾期</span>' : ''}</td>
+      <td>${pill(r.status)}</td>
+      <td>${r.status === '已收' ? '—' : `<button class="btn ghost" onclick="pay(${r.id}, ${r.amount_due - r.amount_paid})">登记收款</button>`}</td></tr>`).join('') +
+    '</tbody></table>';
+}
+window.pay = async (id, remain) => {
+  const v = prompt('本次收款金额（剩余 ' + remain.toFixed(2) + '）', remain.toFixed(2));
+  if (!v) return;
+  await api(`/api/finance/receivables/${id}/pay`, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({amount: parseFloat(v), note: '工作台登记'})
+  });
+  await viewFinance();
+};
+
+/* ---------- 路由 ---------- */
+const titles = {dashboard:'概览', inbox:'对接消息', companies:'企业库', matching:'智能匹配', deals:'业务合同', finance:'财务台账'};
+const renderers = {dashboard: viewDashboard, inbox: viewInbox, companies: searchCompanies,
+                   matching: viewMatching, deals: viewContracts, finance: viewFinance};
+document.querySelectorAll('#menu button').forEach(b => {
+  b.onclick = async () => {
+    document.querySelectorAll('#menu button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    const v = b.dataset.view;
+    ['dashboard','inbox','companies','matching','deals','finance']
+      .forEach(k => $('v-' + k).classList.toggle('hide', k !== v));
+    $('title').textContent = titles[v];
+    await renderers[v]();
+  };
+});
+$('csearch').onclick = searchCompanies;
+initCompanies();
+viewDashboard();
+</script>
+</body>
+</html>

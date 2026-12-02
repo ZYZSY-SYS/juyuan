@@ -4,13 +4,15 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from .deps import get_db
+from ..models.models import User
+from .deps import current_user, get_db
 
 router = APIRouter(prefix="/api/companies", tags=["companies"])
 
 
 @router.get("/facets")
 def facets(db: Session = Depends(get_db)):
+    """聚合统计：未登录也可看（只给数量，不给企业名）"""
     industries = [dict(r) for r in db.execute(text(
         "SELECT industry AS name, COUNT(*) AS count FROM companies "
         "WHERE industry IS NOT NULL AND industry <> '' "
@@ -29,7 +31,9 @@ def search(q: str | None = None,
            province: str | None = None,
            page: int = Query(1, ge=1),
            size: int = Query(24, ge=1, le=100),
+           user: User = Depends(current_user),
            db: Session = Depends(get_db)):
+    """企业明细：必须登录"""
     where = ["1=1"]
     params: dict = {}
     if q:
