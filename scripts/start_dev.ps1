@@ -1,14 +1,71 @@
-# 启动后端（8000）—— 双击或右键“使用 PowerShell 运行”
+﻿# 启动开发环境：MySQL(3306) + 后端(8000)
+# 双击运行，或右键「使用 PowerShell 运行」
 $ErrorActionPreference = 'Stop'
-Set-Location $PSScriptRoot\..
+Set-Location (Join-Path $PSScriptRoot '..')
 
-Write-Host "[1/2] 检查 MySQL ..." -ForegroundColor Cyan
-if (-not (Get-Process mysqld -ErrorAction SilentlyContinue)) {
-    Write-Host "      MySQL 没启动，正在拉起（免安装版）..." -ForegroundColor Yellow
-    Start-Process -FilePath 'E:\MySQL\mysql-8.0.25-winx64\bin\mysqld.exe' `
-        -ArgumentList '--defaults-file=E:\MySQL\mysql-8.0.25-winx64\my.ini' -WindowStyle Hidden
-    Start-Sleep -Seconds 5
+$MYSQL_HOME = 'E:\MySQL\mysql-8.0.25-winx64'
+$MYSQLD = Join-Path $MYSQL_HOME 'bin\mysqld.exe'
+$MY_INI = Join-Path $MYSQL_HOME 'my.ini'
+
+function Test-Port([int]$p) {
+    return [bool](Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue)
 }
-Write-Host "[2/2] 启动后端 http://127.0.0.1:8000 ..." -ForegroundColor Cyan
 
-& .\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
+# ---------- 1) MySQL ----------
+Write-Host '[1/3] 检查 MySQL (3306) ...' -ForegroundColor Cyan
+if (-not (Test-Port 3306)) {
+    if (-not (Test-Path $MYSQLD)) { throw "找不到 mysqld：$MYSQLD" }
+    Write-Host '      MySQL 未运行，正在启动（便携版，无需管理员）...' -ForegroundColor Yellow
+    Start-Process -FilePath $MYSQLD -ArgumentList @("--defaults-file=$MY_INI") -WindowStyle Hidden
+    $ok = $false
+    for ($i = 0; $i -lt 30; $i++) {
+        Start-Sleep -Seconds 1
+        if (Test-Port 3306) { $ok = $true; break }
+    }
+    if (-not $ok) {
+        Write-Host '      MySQL 30 秒内没有起来，请查看 E:\MySQL\mysql-8.0.25-winx64\data\mysql-error.log' -ForegroundColor Red
+        Read-Host '按回车退出'
+        exit 1
+    }
+}
+Write-Host '      MySQL 已就绪' -ForegroundColor Green
+
+# ---------- 2) 数据库自检 ----------
+Write-Host '[2/3] 检查数据库 customer_enable ...' -ForegroundColor Cyan
+$env:MYSQL_PWD = '123456'
+$mysql = Join-Path $MYSQL_HOME 'bin\mysql.exe'
+$cnt = & $mysql -u root -h 127.0.0.1 -N -e "select count(*) from information_schema.tables where table_schema='customer_enable'" 2>$null
+if (-not $cnt -or [int]$cnt -lt 10) {
+    Write-Host "      数据库表不足（当前 $cnt 张），请先执行 scripts/init_db.py 与各项 seed" -ForegroundColor Yellow
+} else {
+    Write-Host "      customer_enable 共 $cnt 张表，数据正常" -ForegroundColor Green
+}
+
+# ---------- 3) 后端 ----------
+Write-Host '[3/3] 启动后端 http://127.0.0.1:8000 ...' -ForegroundColor Cyan
+if (Test-Port 8000) {
+    Write-Host '      8000 端口已被占用（可能已在运行）' -ForegroundColor Yellow
+} else {
+    Start-Process -FilePath (Join-Path $PWD '.venv\Scripts\python.exe') `
+        -ArgumentList @('-m','uvicorn','backend.app.main:app','--host','127.0.0.1','--port','8000') `
+        -WindowStyle Hidden `
+        -RedirectStandardOutput (Join-Path $env:TEMP 'uvicorn.out.log') `
+        -RedirectStandardError  (Join-Path $env:TEMP 'uvicorn.err.log')
+    for ($i = 0; $i -lt 30; $i++) {
+        Start-Sleep -Seconds 1
+        if (Test-Port 8000) { break }
+    }
+}
+
+if (Test-Port 8000) {
+    Write-Host ''
+    Write-Host '  ✅ 已就绪，打开下面地址：' -ForegroundColor Green
+    Write-Host '     门户首页  http://127.0.0.1:8000/'
+    Write-Host '     需求墙    http://127.0.0.1:8000/wall'
+    Write-Host '     工作台    http://127.0.0.1:8000/app   (admin / Admin@123)'
+    Write-Host '     接口文档  http://127.0.0.1:8000/docs'
+    Write-Host ''
+    Start-Process 'http://127.0.0.1:8000/'
+} else {
+    Write-Host '  ❌ 后端未启动，请查看 %TEMP%\uvicorn.err.log' -ForegroundColor Red
+}
