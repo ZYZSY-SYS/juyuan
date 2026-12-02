@@ -104,3 +104,37 @@ def update_company(body: CompanyPatch, user: User = Depends(current_user),
                {"u": user.id, "d": f"company#{user.company_id} {list(fields)}"[:300]})
     db.commit()
     return {"ok": True, "changed": len(fields)}
+
+class ClaimIn(BaseModel):
+    contact_name: str = Field(min_length=1, max_length=30)
+    phone: str = Field(pattern=r"^1\d{10}$")
+    password: str = Field(min_length=6, max_length=64)
+
+
+@router.post("/claim/{cid}")
+def claim(cid: int, body: ClaimIn, db: Session = Depends(get_db)):
+    """企业认领：公开信息已入库，由企业本人认领后才补联系方式"""
+    co = db.execute(text("SELECT * FROM companies WHERE id=:i"), {"i": cid}).mappings().first()
+    if not co:
+        raise HTTPException(404, "企业不存在")
+    already = db.execute(text("SELECT username FROM users WHERE company_id=:i"), {"i": cid}).scalar()
+    if already:
+        raise HTTPException(409, "该企业已被认领，请用原账号登录或联系平台")
+    if db.execute(text("SELECT id FROM users WHERE username=:u"), {"u": body.phone}).scalar():
+        raise HTTPException(409, "该手机号已注册，请直接登录")
+
+    db.execute(text("""INSERT INTO users(username,password_hash,real_name,role_code,company_id)
+                       VALUES (:u,:p,:rn,'sales',:c)"""),
+               {"u": body.phone, "p": hash_password(body.password),
+                "rn": body.contact_name, "c": cid})
+    uid = db.execute(text("SELECT LAST_INSERT_ID()")).scalar()
+    db.execute(text("""UPDATE companies SET contact_name=:cn, contact_phone=:ph,
+                       data_source=CONCAT(COALESCE(data_source,'公开信息'),'·企业认领')
+                       WHERE id=:c"""), {"cn": body.contact_name, "ph": body.phone, "c": cid})
+    db.execute(text("INSERT INTO audit_logs(user_id, action, detail) VALUES (:u,'company.claim',:d)"),
+               {"u": uid, "d": f"company#{cid} {co['name']}"[:300]})
+    db.commit()
+    token = create_token(uid, "sales", None)
+    return {"token": token, "company_id": cid, "username": body.phone,
+            "user": {"id": uid, "name": body.contact_name, "role": "sales"},
+            "hint": "认领成功，你现在可以维护企业资料并发布需求"}

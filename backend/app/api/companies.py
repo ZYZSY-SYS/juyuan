@@ -182,6 +182,8 @@ def detail(cid: int, user: User = Depends(current_user), db: Session = Depends(g
         JOIN deals d ON d.id = c.deal_id
         WHERE d.buyer_company_id = :id OR d.supplier_company_id = :id"""), {"id": cid}).mappings().first()
     co["finance"] = dict(fin)
+    co["claimed"] = bool(db.execute(text(
+        "SELECT 1 FROM users WHERE company_id=:i LIMIT 1"), {"i": cid}).scalar())
     return co
 
 
@@ -201,7 +203,7 @@ def search(q: str | None = None,
     companies = [dict(r) for r in db.execute(text(
         "SELECT id, name, short_name, industry, province, city, scale, pinyin, pinyin_abbr, "
         "main_products, employees, certifications, export_markets, data_source, "
-        "credit_code, legal_person, founded_year, reg_capital "
+        "credit_code, legal_person, founded_year, reg_capital, source_name, source_url "
         "FROM companies")).mappings()]
     tag_map: dict[int, list[str]] = {}
     for r in db.execute(text("SELECT company_id, tag FROM company_tags")).mappings():
