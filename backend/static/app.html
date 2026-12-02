@@ -87,7 +87,7 @@
       <button data-view="companies"><span class="dot"></span>企业库</button>
       <button data-view="matching"><span class="dot"></span>智能匹配</button>
       <button data-view="breakdown"><span class="dot"></span>需求拆解</button>
-      <button onclick="location.href='/wall'"><span class="dot"></span>需求墙 / 广告位</button>
+      <button data-nav="/wall" onclick="location.href='/wall'"><span class="dot"></span>需求墙 / 广告位</button>
       <button data-view="deals"><span class="dot"></span>业务合同</button>
       <button data-view="finance"><span class="dot"></span>财务台账</button>
     </div>
@@ -649,7 +649,7 @@ async function gotoView(v) {
 }
 $('mClose').onclick = () => $('mask').classList.remove('show');
 $('mask').onclick = e => { if (e.target === $('mask')) $('mask').classList.remove('show'); };
-document.querySelectorAll('#menu button').forEach(b => {
+document.querySelectorAll('#menu button[data-view]').forEach(b => {
   b.onclick = () => gotoView(b.dataset.view);
 });
 $('csearch').onclick = searchCompanies;
