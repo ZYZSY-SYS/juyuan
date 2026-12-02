@@ -426,3 +426,38 @@ async def import_members(file: UploadFile = File(...), user: User = Depends(curr
                {"u": user.id, "d": f"import {len(added)} members"[:300]})
     db.commit()
     return {"count": len(added), "users": added, "errors": errors, "total_rows": len(rows)}
+
+# ---------------- 企业认领 ----------------
+class ClaimIn(BaseModel):
+    contact_name: str = Field(min_length=1, max_length=30)
+    phone: str = Field(pattern=r"^1\d{10}$")
+    password: str = Field(min_length=6, max_length=64)
+
+
+@router.post("/claim/{cid}")
+def claim(cid: int, body: ClaimIn, db: Session = Depends(get_db)):
+    """企业认领：公开信息已入库，由企业本人认领后才补联系方式"""
+    co = db.execute(text("SELECT * FROM companies WHERE id=:i"), {"i": cid}).mappings().first()
+    if not co:
+        raise HTTPException(404, "企业不存在")
+    if db.execute(text("SELECT username FROM users WHERE company_id=:i"), {"i": cid}).scalar():
+        raise HTTPException(409, "该企业已被认领，请用原账号登录或联系平台")
+    if db.execute(text("SELECT id FROM users WHERE username=:u"), {"u": body.phone}).scalar():
+        raise HTTPException(409, "该手机号已注册，请直接登录")
+
+    db.execute(text("""INSERT INTO users(username,password_hash,real_name,role_code,company_id,
+                       company_role,is_owner,perms,position)
+                       VALUES (:u,:p,:rn,'sales',:c,'owner',1,:perms,:pos)"""),
+               {"u": body.phone, "p": hash_password(body.password), "rn": body.contact_name,
+                "c": cid, "perms": ALL_PERMS, "pos": None})
+    uid = db.execute(text("SELECT LAST_INSERT_ID()")).scalar()
+    db.execute(text("""UPDATE companies SET contact_name=:cn, contact_phone=:ph,
+                       data_source=CONCAT(COALESCE(data_source,'公开信息'),'·企业认领')
+                       WHERE id=:c"""), {"cn": body.contact_name, "ph": body.phone, "c": cid})
+    db.execute(text("INSERT INTO audit_logs(user_id, action, detail) VALUES (:u,'company.claim',:d)"),
+               {"u": uid, "d": f"company#{cid} {co['name']}"[:300]})
+    db.commit()
+    token = create_token(uid, "sales", None)
+    return {"token": token, "company_id": cid, "username": body.phone,
+            "user": {"id": uid, "name": body.contact_name, "role": "sales", "is_owner": True},
+            "hint": "认领成功，你现在可以维护企业资料并发布需求"}
