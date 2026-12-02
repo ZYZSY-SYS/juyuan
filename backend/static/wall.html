@@ -235,7 +235,7 @@ $('dContactBtn').onclick = async () => {
   try {
     const r = await api(`/api/posts/${currentPost.id}/contact`, { method: 'POST' });
     toast('已生成对接 ' + r.deal_no + '，正在打开对话…');
-    setTimeout(() => location.href = '/app?view=inbox&deal=' + r.deal_id, 900);
+    setTimeout(() => location.href = '/app?view=chat&deal=' + r.deal_id, 900);
   } catch (e) { toast('联系失败：' + e.message); }
 };
 

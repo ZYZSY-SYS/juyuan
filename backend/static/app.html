@@ -90,6 +90,50 @@
   .mask.show{display:flex}
   .modal{background:#fff;border-radius:14px;padding:22px;width:620px;max-width:94vw;max-height:86vh;overflow:auto}
   .modal h3{margin:0;font-size:17px}
+
+  /* 状态 Tab（聚水潭式） */
+  .tab{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 14px;cursor:pointer;font:inherit;font-size:13px;color:var(--ink2)}
+  .tab:hover{border-color:var(--pri);color:var(--pri)}
+  .tab.on{background:var(--pri);border-color:var(--pri);color:#fff}
+
+  /* 企业主页 */
+  .co-hero{border-radius:16px;padding:26px 28px;color:#fff;
+           background:linear-gradient(120deg,#1d4ed8,#38bdf8);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  .co-hero h2{margin:0 0 8px;font-size:24px}
+  .co-hero .sub{opacity:.9;font-size:13.5px}
+  .co-hero .acts{display:flex;gap:10px;align-items:flex-start}
+  .co-hero .acts button{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);color:#fff}
+  .co-hero .acts button.primary{background:#fff;color:var(--pri);border-color:#fff;font-weight:600}
+  .co-hero .acts button.primary:hover{color:var(--pri)}
+  .co-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin-top:16px}
+  .co-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}
+  .co-card h3{margin:0 0 12px;font-size:14px;color:var(--sub);font-weight:600;letter-spacing:.4px}
+  .co-kv{display:grid;grid-template-columns:96px 1fr;gap:8px 12px;font-size:13.5px}
+  .co-kv .k{color:var(--sub)}
+  .co-phone{font-size:22px;font-weight:700;color:var(--pri);letter-spacing:.5px;font-variant-numeric:tabular-nums}
+  .co-tabs{display:flex;gap:8px;margin:16px 0 10px}
+  .ctx{position:fixed;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 16px 34px rgba(11,18,32,.16);
+       padding:6px;display:none;z-index:90;min-width:188px}
+  .ctx.show{display:block}
+  .ctx button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:9px 12px;border-radius:7px;cursor:pointer;font:inherit;font-size:13.5px;color:var(--ink)}
+  .ctx button:hover{background:#eff6ff;color:var(--pri)}
+  .ctx .sep{height:1px;background:var(--line);margin:5px 4px}
+  .ctx .hint{padding:7px 12px;font-size:11.5px;color:#94a3b8}
+
+  /* 聊天 */
+  .chat-wrap{display:grid;grid-template-columns:290px 1fr;gap:14px;align-items:start}
+  .thread{display:flex;gap:10px;padding:11px 12px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+  .thread:hover{background:#f7f9fc}
+  .thread.on{background:#eff6ff;border-color:#bfdbfe}
+  .thread .t{flex:1;min-width:0}
+  .thread .name{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .thread .last{color:var(--sub);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .thread .dot2{width:8px;height:8px;border-radius:50%;background:#ef4444;flex:0 0 auto;margin-top:6px}
+  .bubble-row{display:flex;margin:8px 0}
+  .bubble-row.mine{justify-content:flex-end}
+  .bubble{max-width:74%;border-radius:12px;padding:9px 13px;font-size:13.5px;line-height:1.6;background:#fff;border:1px solid var(--line)}
+  .bubble-row.mine .bubble{background:var(--pri);color:#fff;border-color:var(--pri)}
+  .bubble .meta{font-size:11px;opacity:.65;margin-top:3px}
 </style>
 </head>
 <body>
@@ -183,6 +227,30 @@
         <div id="qBoard" class="muted">选择一条需求，查看供应商报价</div>
       </div>
       <div class="card"><h3>我的报价</h3><div id="qMine" class="muted">加载中…</div></div>
+    </div>
+
+    <!-- 企业主页（电商店铺式） -->
+    <div id="v-company" class="hide">
+      <div id="coPage"><p class="muted">加载中…</p></div>
+    </div>
+
+    <!-- 统一沟通页 -->
+    <div id="v-chat" class="hide">
+      <div class="chat-wrap">
+        <div class="card" style="padding:10px"><h3>会话</h3><div id="threadList" class="muted">加载中…</div></div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <div id="threadHead" style="padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center">
+            <b>选择一个会话</b><span class="muted" id="threadMeta"></span>
+          </div>
+          <div id="threadBody" style="height:430px;overflow:auto;padding:14px 18px;background:#fbfdff">
+            <p class="muted">左侧点一条会话开始沟通</p>
+          </div>
+          <div style="display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--line)">
+            <input id="chatInput2" placeholder="输入消息，回车发送" style="flex:1;padding:10px 12px;border:1px solid #d6dfeb;border-radius:9px">
+            <button class="btn primary" id="chatSend2">发送</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- 企业库 -->
@@ -300,6 +368,7 @@
 </div>
 
 <div class="hovercard" id="hovercard"></div>
+<div class="ctx" id="ctxMenu"></div>`n<div class="ctx" id="ctxMenu"></div>
 
 <div class="mask" id="mask"><div class="modal">
   <div class="row" style="justify-content:space-between;align-items:center">
@@ -446,7 +515,7 @@ async function viewInbox() {
   const deals = await api('/api/deals' + (st ? '?status=' + encodeURIComponent(st) : ''));
   if ($('dcount')) $('dcount').textContent = `${deals.length} 条`;
   $('dealList').innerHTML = `<table><thead><tr><th>对接</th><th>状态</th><th>金额</th></tr></thead><tbody>` +
-    deals.map(d => `<tr onclick="openDeal(${d.id})" style="cursor:pointer">
+    deals.map(d => `<tr onclick="openThread(${d.id})" style="cursor:pointer">
       <td>${d.title}<div class="muted">${d.buyer_name} → ${d.supplier_name}</div></td>
       <td>${pill(d.status)}</td><td>${d.amount ? money(d.amount) : '—'}</td></tr>`).join('') +
     '</tbody></table>' + (deals.length ? '' : '<p class="muted">没有符合条件的对接</p>');
@@ -457,9 +526,15 @@ window.openDeal = async id => {
   _openDealId = id;
   $('dealDetail').classList.remove('muted');
   $('dealDetail').innerHTML = `
-    <div style="margin-bottom:10px"><b>${d.title}</b> ${pill(d.status)}</div>
+    <div class="row" style="margin-bottom:10px;justify-content:space-between">
+      <b>${d.title}</b>${pill(d.status)}
+    </div>
     <div class="muted">${d.buyer_name} → ${d.supplier_name} · 负责人 ${d.owner_name || '—'}</div>
     <div class="muted">金额：${d.amount ? money(d.amount) : '待定'} · 下一步：${d.next_action || '—'}（${d.next_at || '未设'}）</div>
+    <div class="row" style="margin:12px 0">
+      <button class="btn primary" onclick="openThread(${d.id})">进入沟通</button>
+      <button class="btn" onclick="openCompany(${d.supplier_company_id})">对方企业主页</button>
+    </div>
     <div style="margin:14px 0 8px"><b>流转到</b></div>
     <div class="row" id="statusBtns">${d.statuses.map(s =>
       `<button class="btn ghost" onclick="setStatus(${d.id},'${s}')">${s}</button>`).join('')}</div>
@@ -467,22 +542,9 @@ window.openDeal = async id => {
       <button class="btn ghost" onclick="editNext(${d.id},'${d.status}')">编辑下一步</button>
       <button class="btn" onclick="makeContract(${d.id},'${d.title.replace(/'/g, '')}',${d.amount || 0})">生成合同</button>
     </div>
-    <div style="margin:18px 0 8px;display:flex;justify-content:space-between;align-items:center">
-      <b>与对方沟通</b><span class="muted" id="chatHint"></span>
-    </div>
-    <div id="chatBox" style="border:1px solid var(--line);border-radius:10px;padding:10px;height:210px;overflow:auto;background:#fbfdff">
-      <div class="muted">加载中…</div>
-    </div>
-    <div class="row" style="margin-top:8px">
-      <input id="chatInput" placeholder="输入消息，回车发送（如：能否 10 天内交货？）" style="flex:1;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px">
-      <button class="btn primary" id="chatSend" onclick="sendChat(${d.id})">发送</button>
-    </div>
     <div style="margin:16px 0 8px"><b>时间线</b></div>
     <ul class="timeline">${d.events.map(e => `<li><b>${e.from_status ? e.from_status + ' → ' : ''}${e.to_status}</b>
       <span>${e.note || ''} · ${e.operator_name || ''} · ${e.created_at.replace('T',' ').slice(0,16)}</span></li>`).join('')}</ul>`;
-  $('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(d.id); });
-  await loadChat(d.id);
-  startChatPolling(d.id);
   refreshUnread();
 };
 
@@ -759,6 +821,10 @@ window.quickSearch = q => { $('cq').value = q; $('sug').classList.add('hide'); s
 
 /* ---------- 企业详情 + AI 画像 ---------- */
 window.openCompany = async id => {
+  await navTo('company', { cid: id });
+};
+
+window.openCompanyModal = async id => {
   $('mask').classList.add('show');
   $('mTitle').textContent = '企业详情';
   $('mBody').innerHTML = '加载中…';
@@ -1350,6 +1416,8 @@ $('cmask').onclick = e => { if (e.target === $('cmask')) $('cmask').classList.re
 
 /* ---------- 跳转与状态 Tab ---------- */
 function navTo(view, params = {}) {
+  if (params.cid) _targetCid = +params.cid;
+  if (params.deal) _targetDeal = +params.deal;
   const q = new URLSearchParams(Object.assign({ view }, params));
   history.replaceState(null, '', '/app?' + q.toString());
   return gotoView(view);
@@ -1399,23 +1467,264 @@ window.contactCompany = async (cid, name) => {
       })
     });
     $('mask').classList.remove('show');
-    toast('已创建对接 ' + r.deal_no);
-    await navTo('inbox', { deal: r.id });
-    await openDeal(r.id);
+    toast('已创建对接 ' + r.deal_no + '，正在打开对话…');
+    await navTo('chat', { deal: r.id });
+    await viewChat(r.id);
     refreshUnread();
   } catch (e) { toast('发起失败：' + e.message); }
 };
 
+/* ---------- 企业主页（店铺式） ---------- */
+let _coCur = null;
+let _coTab = 'intro';
+let _coDealId = null;
+let _coDealStatus = null;
+
+async function viewCompany(cid) {
+  const co = await api('/api/companies/' + cid + '?track=true');
+_coCur = co;
+  // 找出与该企业相关的最近一条对接，供「⋯/右键」操作
+  try {
+    const ds = await api('/api/deals');
+    const rel = ds.find(x => x.buyer_company_id === co.id || x.supplier_company_id === co.id);
+    _coDealId = rel ? rel.id : null;
+    _coDealStatus = rel ? rel.status : null;
+  } catch (e) { _coDealId = null; }
+  const tel = co.contact_phone;
+  const pill2 = (t, cls = '') => `<span class="pill ${cls}">${t}</span>`;
+  const rows = [
+    ['所属行业', co.industry || '—'],
+    ['所在地区', `${co.province || ''} ${co.city || ''}`.trim() || '—'],
+    ['企业规模', `${co.scale || '未标注'}${co.employees ? ' · ' + co.employees + ' 人' : ''}`],
+    ['成立年份', co.founded_year ? co.founded_year + ' 年' : '—'],
+    ['注册资本', co.reg_capital ? co.reg_capital + ' 万' : '—'],
+    ['法定代表人', co.legal_person || '—'],
+    ['统一信用代码', co.credit_code || '—'],
+    ['注册地址', co.address || '—'],
+    ['主营产品', co.main_products || '—'],
+    ['认证资质', co.certifications || '—'],
+    ['出口市场', co.export_markets || '—'],
+    ['商务条件', [
+      co.moq_qty ? '起订 ' + co.moq_qty + ' 件' : '',
+      co.lead_days ? '交期 ' + co.lead_days + ' 天' : '',
+      co.monthly_capacity || '',
+      co.payment_terms || '',
+      co.price_note || ''
+    ].filter(Boolean).join(' · ') || '—'],
+  ];
+
+  const tabBody = {
+    intro: `<div class="co-kv">${rows.map(([k, v]) => `<div class="k">${k}</div><div>${v}</div>`).join('')}</div>`,
+    res: co.resources.length
+      ? `<table><thead><tr><th>品类</th><th>资源</th><th>产能</th><th>区域</th></tr></thead><tbody>${
+          co.resources.map(r => `<tr><td>${r.category}</td><td>${r.title}</td><td>${r.capacity || '—'}</td><td>${r.region || '—'}</td></tr>`).join('')}</tbody></table>`
+      : '<p class="muted">暂无在供资源</p>',
+    dem: co.demands.length
+      ? `<table><thead><tr><th>品类</th><th>需求</th><th>月需</th><th>预算</th></tr></thead><tbody>${
+          co.demands.map(r => `<tr><td>${r.category}</td><td>${r.title}</td><td>${r.monthly_qty || '—'}</td><td>${r.budget || '—'}</td></tr>`).join('')}</tbody></table>`
+      : '<p class="muted">暂无公开需求</p>',
+    biz: co.deals.length
+      ? `<table><thead><tr><th>对接</th><th>状态</th><th>金额</th></tr></thead><tbody>${
+          co.deals.map(d => `<tr><td>${d.title}</td><td>${pill(d.status)}</td><td>${d.amount ? money(d.amount) : '—'}</td></tr>`).join('')}</tbody></table>`
+      : '<p class="muted">暂无成交记录</p>',
+  };
+
+  $('coPage').innerHTML = `
+    <div class="co-hero">
+      <div>
+        <h2>${co.name}</h2>
+        <div class="sub">${(co.tags || []).slice(0, 8).map(t => `<span class="pill" style="background:rgba(255,255,255,.2);color:#fff">${t}</span>`).join(' ')}</div>
+        <div class="sub" style="margin-top:10px">
+          ${co.claimed ? '✅ 已认领企业' : '⏳ 待认领'} · ${co.data_source || '公开信息'}
+          ${co.source_url ? ` · <a href="${co.source_url}" target="_blank" style="color:#fff;text-decoration:underline">来源</a>` : ''}
+        </div>
+      </div>
+      <div class="acts">
+        <button class="btn primary" onclick="contactCompany(${co.id}, '${(co.name || '').replace(/'/g, '')}')">立即沟通</button>
+        <button class="btn" onclick="toggleFav(${co.id}, this)" data-favbtn="${co.id}" data-on="0">☆ 收藏</button>
+        <button class="btn" title="更多操作（也可在此页右键）" onclick="openCoMenu(event)">⋯</button>
+      </div>
+    </div>
+
+    <div class="co-grid">
+      <div>
+        <div class="co-tabs">
+          <button class="tab ${_coTab === 'intro' ? 'on' : ''}" data-t="intro">企业介绍</button>
+          <button class="tab ${_coTab === 'res' ? 'on' : ''}" data-t="res">在供资源</button>
+          <button class="tab ${_coTab === 'dem' ? 'on' : ''}" data-t="dem">采购需求</button>
+          <button class="tab ${_coTab === 'biz' ? 'on' : ''}" data-t="biz">成交记录</button>
+        </div>
+        <div class="co-card">${tabBody[_coTab]}</div>
+      </div>
+      <div>
+        <div class="co-card">
+          <h3>联系方式</h3>
+          ${tel ? `<div class="co-phone">${tel}</div>
+                   <div class="muted" style="margin-top:6px">${co.contact_name || ''} ${co.contact_position || ''}</div>`
+                : `<p class="muted" style="margin:0">该企业尚未公开电话</p>
+                   <p class="muted" style="margin:6px 0 0">点「立即沟通」由平台建立对话，对方可回复</p>`}
+          <div class="row" style="margin-top:14px">
+            <button class="btn primary" onclick="contactCompany(${co.id}, '${(co.name || '').replace(/'/g, '')}')">立即沟通</button>
+            ${co.email ? `<a class="btn" href="mailto:${co.email}">邮件</a>` : ''}
+          </div>
+        </div>
+        <div class="co-card" style="margin-top:14px">
+          <h3>合作概览</h3>
+          <div class="co-kv">
+            <div class="k">对接记录</div><div>${co.deals.length} 条</div>
+            <div class="k">应收累计</div><div>${money(co.finance && co.finance.due || 0)}</div>
+            <div class="k">标签数量</div><div>${(co.tags || []).length} 个</div>
+          </div>
+          <p class="muted" style="margin:10px 0 0">右键此页面可打开更多操作</p>
+        </div>
+      </div>
+    </div>`;
+
+  // 收藏状态
+  try {
+    const f = await api('/api/profile/favorites/' + co.id);
+    const btn = $('coPage').querySelector('[data-favbtn]');
+    if (btn && f.favorited) { btn.dataset.on = '1'; btn.textContent = '★ 已收藏'; }
+  } catch (e) {}
+
+  $('coPage').querySelectorAll('.co-tabs .tab').forEach(b => {
+    b.onclick = () => { _coTab = b.dataset.t; viewCompany(co.id); };
+  });
+  $('coPage').oncontextmenu = e => { e.preventDefault(); openCoMenu(e); };
+}
+
+/* 更多操作：三个点 或 右键 都能打开 */
+window.openCoMenu = e => {
+  if (!_coCur) return;
+  let x = e.clientX || 200, y = e.clientY || 200;
+  const co = _coCur;
+  _ctxItems = [
+    ['查看在供资源', () => { _coTab = 'res'; viewCompany(co.id); }],
+    ['查看采购需求', () => { _coTab = 'dem'; viewCompany(co.id); }],
+    ['生成 AI 画像', () => aiProfile(co.id)],
+    ['sep'],
+    ['复制企业名称', () => { navigator.clipboard && navigator.clipboard.writeText(co.name); toast('已复制'); }],
+    ['复制联系电话', () => { co.contact_phone && navigator.clipboard ? navigator.clipboard.writeText(co.contact_phone) : null; toast(co.contact_phone ? '已复制' : '该企业未公开电话'); }],
+  ];
+  if (_coDealId) {
+    _ctxItems.push(['sep'],
+      ['进入沟通窗口', () => openThread(_coDealId)],
+      ['推进对接状态', () => {
+        const st = prompt('输入新状态：待联系 / 沟通中 / 已报价 / 已签约 / 已终止', _coDealStatus || '沟通中');
+        if (!st) return;
+        setStatus(_coDealId, st).then(() => viewCompany(co.id));
+      }],
+      ['编辑下一步', () => editNext(_coDealId, _coDealStatus || '沟通中')],
+      ['生成合同', () => makeContract(_coDealId, co.name, 0)]);
+  } else {
+    _ctxItems.push(['sep'], ['发起对接（还没有对接记录）', () => contactCompany(co.id, co.name)]);
+  }
+  if (!co.claimed) _ctxItems.push(['sep'], ['我是这家企业，认领', () => claimCompany(co.id)]);
+  _ctxItems.push(['sep'], ['刷新页面数据', () => viewCompany(co.id)]);
+
+  const ctx = $('ctxMenu');
+  ctx.innerHTML = _ctxItems.map((it, i) => it[0] === 'sep'
+    ? '<div class="sep"></div>'
+    : `<button data-i="${i}">${it[0]}</button>`).join('') +
+    '<div class="hint">右键 / ⋯ 打开</div>';
+  ctx.style.left = Math.min(x, window.innerWidth - 210) + 'px';
+  ctx.style.top = Math.min(y, window.innerHeight - 240) + 'px';
+  ctx.classList.add('show');
+  ctx.querySelectorAll('button').forEach(b => {
+    b.onclick = () => { ctx.classList.remove('show'); _ctxItems[+b.dataset.i][1](); };
+  });
+};
+let _ctxItems = [];
+document.addEventListener('click', () => $('ctxMenu').classList.remove('show'));
+
+/* ---------- 统一沟通页 ---------- */
+let _curDeal = null;
+let _myCompanyName = '';
+let _targetCid = null;
+let _targetDeal = null;
+async function viewChat(dealId) {
+  const t = await api('/api/chat/threads');
+  $('threadList').classList.remove('muted');
+  $('threadList').innerHTML = t.items.length ? t.items.map(x => {
+    const other = (x.buyer_name === (_myCompanyName || '')) ? x.supplier_name : x.buyer_name;
+    return `<div class="thread ${x.deal_id === dealId ? 'on' : ''}" onclick="openThread(${x.deal_id})">
+      <div class="t">
+        <div class="name">${other || x.title}</div>
+        <div class="last">${x.last_body || '（暂无消息，点击开始沟通）'}</div>
+      </div>
+      ${x.unread ? '<div class="dot2"></div>' : ''}
+    </div>`;
+  }).join('') : '<p class="muted">还没有会话，去企业库或需求墙发起联系</p>';
+
+  if (dealId) await renderThread(dealId);
+  refreshUnread();
+}
+
+window.openThread = dealId => navTo('chat', { deal: dealId });
+
+async function renderThread(dealId) {
+  _curDeal = dealId;
+  const d = await api('/api/chat/' + dealId);
+  const deal = (await api('/api/deals/' + dealId));
+  $('threadHead').innerHTML = `<b>${deal.title}</b>
+    <span class="muted" id="threadMeta">${deal.buyer_name} ↔ ${deal.supplier_name} ${pill(deal.status)}</span>`;
+  $('threadBody').innerHTML = d.items.length
+    ? d.items.map(m => {
+        const mine = m.from_user_id === d.me;
+        return `<div class="bubble-row ${mine ? 'mine' : ''}"><div class="bubble">
+          ${!mine ? `<div style="font-size:11px;opacity:.7">${m.sender_company || ''} ${m.sender_name || ''}</div>` : ''}
+          ${m.body}<div class="meta">${(m.created_at || '').toString().replace('T', ' ').slice(5, 16)}</div>
+        </div></div>`;
+      }).join('')
+    : '<p class="muted">还没有消息，说句话吧</p>';
+  const body = $('threadBody');
+  body.scrollTop = body.scrollHeight;
+  const tm = $('threadMeta');
+  if (tm) tm.textContent = `${deal.buyer_name} ↔ ${deal.supplier_name}`;
+}
+
+async function loadThreadsOnly() {
+  try {
+    const t = await api('/api/chat/threads');
+    $('threadList').innerHTML = t.items.length ? t.items.map(x => {
+      const other = (x.buyer_name === (_myCompanyName || '')) ? x.supplier_name : x.buyer_name;
+      return `<div class="thread ${x.deal_id === _curDeal ? 'on' : ''}" onclick="openThread(${x.deal_id})">
+        <div class="t"><div class="name">${other || x.title}</div>
+        <div class="last">${x.last_body || '（暂无消息）'}</div></div>
+        ${x.unread ? '<div class="dot2"></div>' : ''}</div>`;
+    }).join('') : '<p class="muted">还没有会话</p>';
+    refreshUnread();
+  } catch (e) {}
+}
+
+window.sendChat2 = async () => {
+  if (!_curDeal) { toast('先选择会话'); return; }
+  const input = $('chatInput2');
+  const body = input.value.trim();
+  if (!body) return;
+  input.value = '';
+  await api('/api/chat/' + _curDeal, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ body })
+  });
+  await renderThread(_curDeal);
+  await loadThreadsOnly();
+};
+$('chatSend2').onclick = window.sendChat2;
+$('chatInput2').addEventListener('keydown', e => { if (e.key === 'Enter') window.sendChat2(); });
+
 /* ---------- 路由 ---------- */
-const titles = {dashboard:'概览', inbox:'对接消息', companies:'企业库', matching:'智能匹配', breakdown:'需求拆解', deals:'业务合同', finance:'财务台账', team:'团队与权限', me:'我的空间', quotes:'报价比价'};
+const titles = {dashboard:'概览', inbox:'对接消息', companies:'企业库', matching:'智能匹配', breakdown:'需求拆解', deals:'业务合同', finance:'财务台账', team:'团队与权限', me:'我的空间', quotes:'报价比价', company:'企业主页', chat:'沟通'};
 const renderers = {dashboard: viewDashboard, inbox: viewInbox, companies: searchCompanies,
-                   matching: viewMatching, breakdown: viewBreakdown, deals: viewContracts, finance: viewFinance, team: viewTeam, me: viewMe, quotes: viewQuotes};
+                   matching: viewMatching, breakdown: viewBreakdown, deals: viewContracts, finance: viewFinance, team: viewTeam, me: viewMe, quotes: viewQuotes,
+                   company: () => viewCompany(_targetCid || (_coCur ? _coCur.id : 0) || 0),
+                   chat: () => viewChat(_targetDeal || _curDeal)};
 let _currentView = null;
 async function gotoView(v, remember = true) {
   if (!renderers[v]) v = 'dashboard';
   _currentView = v;
   document.querySelectorAll('#menu button').forEach(x => x.classList.toggle('active', x.dataset.view === v));
-  ['dashboard','inbox','companies','matching','breakdown','deals','finance','team','me','quotes']
+  ['dashboard','inbox','companies','matching','breakdown','deals','finance','team','me','quotes','company','chat']
     .forEach(k => $('v-' + k).classList.toggle('hide', k !== v));
   $('title').textContent = titles[v];
   if (remember) { try { localStorage.setItem('app_view', v); } catch (e) {} }
@@ -1439,9 +1748,13 @@ initCompanies();
 /* 启动路由：URL 参数优先（?view=&deal=&contract=&demand=），否则回到上次停留页面 */
 (async () => {
   const q = new URLSearchParams(location.search);
+  if (q.get('cid')) _targetCid = +q.get('cid');
+  if (q.get('deal')) _targetDeal = +q.get('deal');
   const view = q.get('view') || (() => { try { return localStorage.getItem('app_view') || 'dashboard'; } catch (e) { return 'dashboard'; } })();
   await gotoView(view, false);
-  if (q.get('deal')) { await openDeal(+q.get('deal')); }
+  try { const me = await api('/api/accounts/me'); _myCompanyName = me.company ? me.company.name : ''; } catch (e) {}
+  if (q.get('cid')) { await viewCompany(+q.get('cid')); }
+  else if (q.get('deal')) { await viewChat(+q.get('deal')); }
   else if (q.get('contract')) { await openContract(+q.get('contract')); }
   else if (q.get('demand')) {
     if ($('qDemand')) { $('qDemand').value = q.get('demand'); await loadQuoteBoard(); }
