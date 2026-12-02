@@ -470,7 +470,14 @@ $('quickSwitch').onchange = async e => {
   const d = await r.json();
   localStorage.setItem('dsh_token', d.access_token);
   localStorage.setItem('dsh_user', JSON.stringify(d.user));
-  location.reload();
+  // 保留原来的功能分区；但"企业主页/沟通"依赖具体记录 id，换号后无权访问，
+  // 这类页面回退到对应列表，避免停在空白页
+  const KEEPABLE = ['dashboard', 'companies', 'quotes', 'matching', 'breakdown', 'deals', 'finance', 'inbox'];
+  let keep = 'dashboard';
+  try { keep = localStorage.getItem('app_view') || 'dashboard'; } catch (err) { keep = 'dashboard'; }
+  if (!KEEPABLE.includes(keep)) keep = 'dashboard';
+  localStorage.setItem('app_view', keep);
+  location.href = '/app?view=' + keep + '&t=' + Date.now();
 };
 const money = n => '¥' + (+n).toLocaleString('zh-CN', {maximumFractionDigits: 2});
 const pill = s => {
@@ -1481,8 +1488,22 @@ let _coDealId = null;
 let _coDealStatus = null;
 
 async function viewCompany(cid) {
-  const co = await api('/api/companies/' + cid + '?track=true');
-_coCur = co;
+  if (!cid) {
+    $('coPage').innerHTML = `<div class="card"><h3>企业主页</h3>
+      <p class="muted">请先从「企业库」搜索并点开一家企业，或从「需求墙 / 智能匹配 / 沟通」进入。</p>
+      <div class="row"><button class="btn primary" onclick="gotoView('companies')">去企业库</button></div></div>`;
+    return;
+  }
+  let co;
+  try {
+    co = await api('/api/companies/' + cid + '?track=true');
+  } catch (e) {
+    $('coPage').innerHTML = `<div class="card"><h3>无法打开该企业</h3>
+      <p class="muted">${e.message || '企业不存在或无权限'}</p>
+      <div class="row"><button class="btn primary" onclick="gotoView('companies')">回企业库</button></div></div>`;
+    return;
+  }
+  _coCur = co;
   // 找出与该企业相关的最近一条对接，供「⋯/右键」操作
   try {
     const ds = await api('/api/deals');
@@ -1752,6 +1773,7 @@ initCompanies();
   if (q.get('deal')) _targetDeal = +q.get('deal');
   const view = q.get('view') || (() => { try { return localStorage.getItem('app_view') || 'dashboard'; } catch (e) { return 'dashboard'; } })();
   await gotoView(view, false);
+  try { localStorage.setItem('app_view', view); } catch (e) {}
   try { const me = await api('/api/accounts/me'); _myCompanyName = me.company ? me.company.name : ''; } catch (e) {}
   if (q.get('cid')) { await viewCompany(+q.get('cid')); }
   else if (q.get('deal')) { await viewChat(+q.get('deal')); }

@@ -106,6 +106,7 @@
   <div id="dContact" class="muted"></div>
   <div class="row">
     <button class="btn primary" id="dContactBtn">联系 TA（生成对接）</button>
+    <button class="btn" id="dCompanyBtn">查看企业主页</button>
     <button class="btn" id="dClose">关闭</button>
   </div>
 </div></div>
@@ -202,6 +203,7 @@ async function loadList() {
           ${it.budget ? `<span class="price">${it.budget}</span>` : ''}
           <span>浏览 ${it.views}</span><span>联系 ${it.contacts}</span>
         </div>
+        <div class="muted" style="color:var(--accent);font-size:12px">查看详情 →</div>
       </div>`).join('') : '<p class="muted">还没有内容，点右上角发布第一条</p>';
   } catch (e) {
     $('list').innerHTML = `<p class="muted">加载失败：${e.message}</p>`;
@@ -228,6 +230,10 @@ window.openDetail = async id => {
   } catch (e) { toast('打开失败：' + e.message); }
 };
 
+$('dCompanyBtn').onclick = () => {
+  if (!currentPost || !currentPost.company_id) { toast('该发布未关联企业'); return; }
+  location.href = '/app?view=company&cid=' + currentPost.company_id;
+};
 $('dClose').onclick = () => $('detailMask').classList.remove('show');
 $('detailMask').onclick = e => { if (e.target === $('detailMask')) $('detailMask').classList.remove('show'); };
 $('dContactBtn').onclick = async () => {
@@ -325,6 +331,12 @@ window.closePost = async id => {
     toast('已下架'); loadMine(); loadList();
   } catch (e) { toast('下架失败：' + e.message); }
 };
+
+/* 从门户/分享链接带 ?post=ID 时，直接打开该条详情 */
+(async () => {
+  const pid = new URLSearchParams(location.search).get('post');
+  if (pid) { try { await openDetail(+pid); } catch (e) {} }
+})();
 
 loadMeta(); loadList(); loadMine();
 </script>

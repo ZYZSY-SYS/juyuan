@@ -365,7 +365,7 @@ fetch('/api/posts?limit=3').then(r => r.json()).then(d => {
   if (!el) return;
   if (!d.items || !d.items.length) { el.innerHTML = '<p class="muted">还没有企业发布需求</p>'; return; }
   el.innerHTML = d.items.map(p => `
-    <div class="card" onclick="location.href='/wall'">
+    <div class="card" onclick="location.href='/wall?post=${p.id}'">
       <div class="k">${p.type}${p.category ? ' · ' + p.category : ''}</div>
       <h3 style="font-size:17px;line-height:1.5">${p.title}</h3>
       <p>${(p.content || '').slice(0, 56)}…</p>

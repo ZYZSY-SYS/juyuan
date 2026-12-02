@@ -40,16 +40,16 @@ _STATIC = Path(__file__).resolve().parents[1] / "static"
 
 @app.get("/", include_in_schema=False)
 def index():
-    return FileResponse(_STATIC / "portal.html")
+    return FileResponse(_STATIC / "portal.html", headers={"Cache-Control": "no-store, must-revalidate"})
 @app.get("/matching", include_in_schema=False)
 def matching_page():
-    return FileResponse(_STATIC / "matching.html")
+    return FileResponse(_STATIC / "matching.html", headers={"Cache-Control": "no-store"})
 @app.get("/app", include_in_schema=False)
 def workspace():
-    return FileResponse(_STATIC / "app.html")
+    return FileResponse(_STATIC / "app.html", headers={"Cache-Control": "no-store, must-revalidate"})
 @app.get("/wall", include_in_schema=False)
 def demand_wall():
-    return FileResponse(_STATIC / "wall.html")
+    return FileResponse(_STATIC / "wall.html", headers={"Cache-Control": "no-store, must-revalidate"})
 
 # 静态资源（图标等）
 app.mount("/assets", StaticFiles(directory=str(_STATIC_DIR)), name="assets")
