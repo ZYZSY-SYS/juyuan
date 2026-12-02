@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>客户赋能平台 · 最小可跑版</title>
+<style>
+  :root { --bd:#e2e8f0; --fg:#1e293b; --muted:#64748b; --pri:#2563eb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif; color:var(--fg); background:#f8fafc; }
+  header { background:#fff; border-bottom:1px solid var(--bd); padding:14px 22px; display:flex; align-items:center; gap:14px; }
+  header h1 { font-size:16px; margin:0; }
+  .badge { font-size:12px; padding:2px 8px; border-radius:99px; background:#eff6ff; color:var(--pri); }
+  main { max-width:900px; margin:24px auto; padding:0 18px; }
+  .card { background:#fff; border:1px solid var(--bd); border-radius:10px; padding:18px; margin-bottom:18px; }
+  input,button,select { font:inherit; padding:8px 10px; border:1px solid var(--bd); border-radius:8px; }
+  button { background:var(--pri); color:#fff; border-color:var(--pri); cursor:pointer; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  table { width:100%; border-collapse:collapse; margin-top:10px; }
+  th,td { text-align:left; padding:7px 8px; border-bottom:1px solid #f1f5f9; }
+  th { color:var(--muted); font-weight:500; font-size:12px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .muted { color:var(--muted); font-size:12px; }
+  .err { color:#dc2626; }
+  .ok { color:#16a34a; }
+</style>
+</head>
+<body>
+<header>
+  <h1>客户赋能平台</h1>
+  <span class="badge">最小可跑版 · 后端 8000</span>
+  <span class="muted" id="who">未登录</span>
+</header>
+
+<main>
+  <div class="card">
+    <div class="row">
+      <select id="acct">
+        <option value="admin|Admin@123">admin（超级管理员 · 全量）</option>
+        <option value="manager01|Manager01@123">manager01（部门经理 · 本部门）</option>
+        <option value="sales01|Sales01@123">sales01（销售 · 仅本人）</option>
+        <option value="sales02|Sales02@123">sales02（销售 · 仅本人）</option>
+      </select>
+      <button id="login">登录</button>
+      <button id="load" disabled>加载客户</button>
+      <span id="msg" class="muted"></span>
+    </div>
+    <p class="muted">演示要点：换不同账号点「加载客户」，看总数变化 —— 这就是"数据范围权限"，不是前端把按钮藏起来。</p>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <strong>客户列表</strong>
+      <span class="muted" id="stat"></span>
+    </div>
+    <table>
+      <thead><tr><th>ID</th><th>姓名</th><th>公司</th><th>手机</th><th>等级</th><th>负责人</th></tr></thead>
+      <tbody id="tb"><tr><td colspan="6" class="muted">尚未加载</td></tr></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+let token = null;
+const $ = id => document.getElementById(id);
+
+$('login').onclick = async () => {
+  const [u, p] = $('acct').value.split('|');
+  $('msg').textContent = '登录中…';
+  const r = await fetch('/api/auth/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: u, password: p })
+  });
+  if (!r.ok) { $('msg').innerHTML = '<span class="err">登录失败</span>'; return; }
+  const d = await r.json();
+  token = d.access_token;
+  $('who').textContent = `${d.user.name} · ${d.user.role} · 部门 ${d.user.department_id ?? '—'}`;
+  $('msg').innerHTML = '<span class="ok">登录成功</span>';
+  $('load').disabled = false;
+  $('load').click();
+};
+
+$('load').onclick = async () => {
+  const r = await fetch('/api/customers?size=100', { headers: { Authorization: 'Bearer ' + token } });
+  if (r.status === 403) { $('stat').innerHTML = '<span class="err">403 无权访问</span>'; return; }
+  const d = await r.json();
+  $('stat').textContent = `共 ${d.total} 条`;
+  $('tb').innerHTML = d.items.map(c =>
+    `<tr><td>${c.id}</td><td>${c.name}</td><td>${c.company ?? ''}</td><td>${c.phone}</td><td>${c.level}</td><td>${c.owner_id}</td></tr>`
+  ).join('') || '<tr><td colspan="6" class="muted">没有数据</td></tr>';
+};
+</script>
+</body>
+</html>

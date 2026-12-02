@@ -1,0 +1,28 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from .api import auth, customers
+from .core.config import settings
+
+app = FastAPI(title="客户赋能平台", version="0.1.0",
+              description="项目一 · FastAPI 后端（最小可跑版）")
+
+app.add_middleware(CORSMiddleware, allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
+                   allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+
+app.include_router(auth.router)
+app.include_router(customers.router)
+
+
+@app.get("/api/health", tags=["system"])
+def health():
+    return {"status": "ok", "app": settings.APP_NAME}
+from pathlib import Path
+from fastapi.responses import FileResponse
+
+_STATIC = Path(__file__).resolve().parents[1] / "static"
+
+
+@app.get("/", include_in_schema=False)
+def index():
+    return FileResponse(_STATIC / "index.html")
