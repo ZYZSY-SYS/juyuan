@@ -101,6 +101,7 @@
       <button data-view="dashboard" class="active"><span class="dot"></span>概览</button>
       <button data-view="breakdown"><span class="dot"></span>需求拆解</button>
       <button data-view="matching"><span class="dot"></span>智能匹配</button>
+      <button data-view="quotes"><span class="dot"></span>报价比价</button>
       <button data-view="inbox"><span class="dot"></span>对接消息</button>
       <button data-view="deals"><span class="dot"></span>业务合同</button>
       <button data-view="finance"><span class="dot"></span>财务台账</button>
@@ -164,6 +165,20 @@
           <div id="dealList"></div></div>
         <div class="card" id="dealDetailCard"><h3>详情</h3><div id="dealDetail" class="muted">左侧点一条对接查看详情与时间线</div></div>
       </div>
+    </div>
+
+    <!-- 报价比价 -->
+    <div id="v-quotes" class="hide">
+      <div class="card">
+        <h3>报价比价</h3>
+        <div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:12px">
+          <select id="qDemand" style="min-width:320px"></select>
+          <button class="btn" id="qLoad">加载报价</button>
+          <span class="muted" id="qSummary"></span>
+        </div>
+        <div id="qBoard" class="muted">选择一条需求，查看供应商报价</div>
+      </div>
+      <div class="card"><h3>我的报价</h3><div id="qMine" class="muted">加载中…</div></div>
     </div>
 
     <!-- 企业库 -->
@@ -270,6 +285,7 @@
     <!-- 财务 -->
     <div id="v-finance" class="hide">
       <div class="kpis" id="finKpis"></div>
+      <div class="card" id="finBar"></div>
       <div class="card"><h3>应收台账</h3><div id="rcvList"></div></div>
       <div class="grid2">
         <div class="card"><h3>按月汇总</h3><div id="monthlyBox"></div></div>
@@ -289,6 +305,35 @@
   <div id="mBody" style="margin-top:8px"></div>
 </div></div>
 
+    <!-- 报价弹窗 -->
+    <div class="mask" id="qmask"><div class="modal" style="width:440px">
+      <h3>提交报价</h3>
+      <p class="muted" id="qHint" style="margin:0 0 12px"></p>
+      <div class="row" style="gap:10px">
+        <div style="flex:1"><div class="muted" style="margin-bottom:4px">单价（元）</div>
+          <input id="qPrice" type="number" step="0.01" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px"></div>
+        <div style="flex:1"><div class="muted" style="margin-bottom:4px">起订量</div>
+          <input id="qMoq" type="number" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px"></div>
+      </div>
+      <div class="row" style="gap:10px;margin-top:10px">
+        <div style="flex:1"><div class="muted" style="margin-bottom:4px">交期（天）</div>
+          <input id="qLead" type="number" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px"></div>
+        <div style="flex:1"><div class="muted" style="margin-bottom:4px">报价有效期（天）</div>
+          <input id="qValid" type="number" value="30" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px"></div>
+      </div>
+      <div style="margin-top:10px"><div class="muted" style="margin-bottom:4px">账期</div>
+        <input id="qPay" placeholder="预付30% / 月结30天" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px"></div>
+      <div style="margin-top:10px"><div class="muted" style="margin-bottom:4px">备注</div>
+        <input id="qNote" placeholder="含打样 / 含税 / 不含运费" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px"></div>
+      <div class="row" style="margin-top:16px"><button class="btn primary" id="qSubmit">提交报价</button><button class="btn" id="qCancel">取消</button></div>
+    </div></div>
+
+    <!-- 合同详情 -->
+    <div class="mask" id="cmask"><div class="modal" style="width:600px;max-height:86vh;overflow:auto">
+      <h3 id="cTitle">合同</h3>
+      <div id="cBody" class="muted">加载中…</div>
+      <div class="row" style="margin-top:16px"><button class="btn" id="cClose">关闭</button></div>
+    </div></div>
 <script>
 const $ = id => document.getElementById(id);
 const token = localStorage.getItem('dsh_token');
@@ -510,6 +555,7 @@ window.runMatch = async id => {
         <b>${m.company}</b><span class="pill">${m.score} 分</span></div>
       <div class="muted">${m.title} · ${m.reason}</div>
       <div class="row" style="margin-top:8px">
+        <button class="btn ghost" onclick="openQuote(${d.demand.id})">我要报价</button>
         <button class="btn ghost" onclick="createDeal(${d.demand.id}, ${m.supplier_company_id}, '${m.company}', ${m.resource_id})">发起对接</button>
       </div></div>`).join('') +
     `<div class="row" style="margin-top:12px"><button class="btn" onclick="genScript(${id})">生成对接话术</button></div>`;
@@ -541,28 +587,65 @@ window.createDeal = async (demandId, supplierId, supplierName, resourceId) => {
 /* ---------- 业务 ---------- */
 async function viewContracts() {
   const d = await api('/api/contracts');
-  $('ctList').innerHTML = `<table><thead><tr><th>合同号</th><th>标题</th><th>金额</th><th>状态</th><th>应收</th></tr></thead><tbody>` +
-    d.map(c => `<tr><td>${c.contract_no}</td><td>${c.title}</td><td>${money(c.amount)}</td>
-      <td>${pill(c.status)}</td><td>${c.receivable_count} 条</td></tr>`).join('') + '</tbody></table>';
+  $('ctList').innerHTML = `<table><thead><tr><th>合同号</th><th>标题</th><th>金额</th><th>合同</th><th>签收</th><th>应收</th></tr></thead><tbody>` +
+    d.map(c => `<tr style="cursor:pointer" onclick="openContract(${c.id})">
+      <td>${c.contract_no}</td><td>${c.title}</td><td>${money(c.amount)}</td>
+      <td>${pill(c.status)}</td>
+      <td><span class="pill ${c.delivery_status === '已签收' ? 'ok' : c.delivery_status === '部分签收' ? 'warn' : 'gray'}">${c.delivery_status || '未发货'}</span></td>
+      <td>${c.receivable_count} 条</td></tr>`).join('') + '</tbody></table>' +
+    '<p class="muted" style="margin-top:8px">点任意合同可登记发货、分批发签收</p>';
 }
 
 /* ---------- 财务 ---------- */
+const ICON = {
+  wallet: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M16 12h3"/></svg>',
+  check: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
+  alert: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l9 16H3z"/><path d="M12 9v4.5"/><circle cx="12" cy="16.6" r=".6" fill="currentColor"/></svg>'
+};
+
 async function viewFinance() {
   const [f, list, monthly, overdue] = await Promise.all([
     api('/api/finance/summary'), api('/api/finance/receivables'),
     api('/api/finance/monthly'), api('/api/finance/overdue')]);
-  $('finKpis').innerHTML = [
-    ['应收总额', money(f.due)], ['已收', money(f.paid)],
-    ['未收', money(f.outstanding)], ['逾期', `${f.overdue_count} 笔`]
-  ].map(([k, v]) => `<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
 
-  $('rcvList').innerHTML = `<table><thead><tr><th>合同</th><th>应收</th><th>已收</th><th>到期</th><th>状态</th><th>操作</th></tr></thead><tbody>` +
-    list.map(r => `<tr><td>${r.contract_no}<div class="muted">${r.contract_title}</div></td>
-      <td>${money(r.amount_due)}</td><td>${money(r.amount_paid)}</td>
+  const rate = f.due ? Math.round(f.paid / f.due * 100) : 0;
+  const cards = [
+    ['应收总额', money(f.due), ICON.wallet, 'var(--pri)', '累计应收（含已收）'],
+    ['已收', money(f.paid), ICON.check, '#16a34a', `回款率 ${rate}%`],
+    ['未收', money(f.outstanding), ICON.clock, '#d97706', `${list.filter(r => r.status !== '已收').length} 笔待收`],
+    ['逾期', `${f.overdue_count} 笔`, ICON.alert, '#dc2626', overdue.length ? '需优先催收' : '暂无逾期'],
+  ];
+  $('finKpis').innerHTML = cards.map(([k, v, icon, color, sub]) => `
+    <div class="kpi" style="display:flex;gap:12px;align-items:flex-start">
+      <div style="width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+                  background:${color}18;color:${color};flex:0 0 auto">${icon}</div>
+      <div style="min-width:0">
+        <b style="font-size:22px;line-height:1.3">${v}</b>
+        <div style="font-size:12.5px;color:var(--sub)">${k}</div>
+        <div class="muted" style="font-size:11.5px">${sub}</div>
+      </div>
+    </div>`).join('');
+
+  // 回款进度条
+  const bar = `<div style="background:#f1f5f9;border-radius:99px;height:8px;overflow:hidden;margin:10px 0 4px">
+      <div style="width:${rate}%;height:100%;background:linear-gradient(90deg,#16a34a,#4ade80)"></div>
+    </div><div class="muted" style="font-size:12px">已收 ${money(f.paid)} / 应收 ${money(f.due)}（${rate}%）</div>`;
+  const oldBar = document.getElementById('finBar');
+  if (oldBar) oldBar.innerHTML = bar;
+
+  $('rcvList').innerHTML = list.length ? `<table><thead><tr><th>合同</th><th>应收</th><th>已收</th><th>进度</th><th>到期</th><th>状态</th><th>操作</th></tr></thead><tbody>` +
+    list.map(r => {
+      const p = r.amount_due ? Math.round(r.amount_paid / r.amount_due * 100) : 0;
+      return `<tr><td>${r.contract_no}<div class="muted">${r.contract_title}</div></td>
+      <td>${money(r.amount_due)}</td><td style="color:#16a34a">${money(r.amount_paid)}</td>
+      <td style="min-width:110px"><div style="background:#f1f5f9;border-radius:99px;height:6px;overflow:hidden">
+        <div style="width:${p}%;height:100%;background:${p >= 100 ? '#16a34a' : 'var(--pri)'}"></div></div>
+        <span class="muted" style="font-size:11px">${p}%</span></td>
       <td>${r.due_date || '—'}${r.overdue ? ' <span class="pill bad">逾期</span>' : ''}</td>
       <td>${pill(r.status)}</td>
-      <td>${r.status === '已收' ? '—' : `<button class="btn ghost" onclick="pay(${r.id}, ${r.amount_due - r.amount_paid})">登记收款</button>`}</td></tr>`).join('') +
-    '</tbody></table>';
+      <td>${r.status === '已收' ? '—' : `<button class="btn ghost" onclick="pay(${r.id}, ${r.amount_due - r.amount_paid})">登记收款</button>`}</td></tr>`;
+    }).join('') + '</tbody></table>' : '<p class="muted">暂无应收</p>';
 
   document.getElementById('monthlyBox').innerHTML =
     `<table><thead><tr><th>月份</th><th>笔数</th><th>应收</th><th>已收</th><th>未收</th></tr></thead><tbody>` +
@@ -1031,14 +1114,154 @@ $('hisClear').onclick = async () => {
   toast('已清空'); viewMe();
 };
 
+/* ---------- 报价 / 比价 ---------- */
+let _quoteDemand = null;
+window.openQuote = demandId => {
+  _quoteDemand = demandId;
+  $('qHint').textContent = `需求 #${demandId} · 提交后采购方可比价`;
+  $('qmask').classList.add('show');
+};
+$('qCancel').onclick = () => $('qmask').classList.remove('show');
+$('qmask').onclick = e => { if (e.target === $('qmask')) $('qmask').classList.remove('show'); };
+$('qSubmit').onclick = async () => {
+  const price = parseFloat($('qPrice').value);
+  if (!price || price <= 0) { toast('请填有效单价'); return; }
+  const body = {
+    demand_id: _quoteDemand, unit_price: price,
+    moq_qty: $('qMoq').value ? +$('qMoq').value : null,
+    lead_days: $('qLead').value ? +$('qLead').value : null,
+    valid_days: $('qValid').value ? +$('qValid').value : 30,
+    payment_terms: $('qPay').value.trim() || null,
+    note: $('qNote').value.trim() || null
+  };
+  try {
+    await api('/api/quotes', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+    toast('报价已提交'); $('qmask').classList.remove('show');
+    viewQuotes();
+  } catch (e) { toast('报价失败：' + e.message); }
+};
+
+async function viewQuotes() {
+  const [d, mine] = await Promise.all([api('/api/matching/demands'), api('/api/quotes/mine')]);
+  const sel = $('qDemand');
+  const cur = sel.value;
+  sel.innerHTML = d.map(x => `<option value="${x.id}">#${x.id} ${x.title}（月需 ${x.monthly_qty || '—'}）</option>`).join('');
+  if (cur) sel.value = cur;
+  else if (mine.total && mine.items[0] && mine.items[0].demand_id) sel.value = mine.items[0].demand_id;
+  if (sel.value) loadQuoteBoard();
+  // 我的报价
+  $('qMine').innerHTML = mine.total ? `<table><thead><tr><th>需求</th><th>单价</th><th>交期</th><th>状态</th></tr></thead><tbody>` +
+    mine.items.map(q => `<tr><td>${q.demand_title}</td><td><b>${q.unit_price}</b> 元/${q.unit || '件'}</td>
+      <td>${q.lead_days || '—'} 天</td><td><span class="pill ${q.status === '已选中' ? 'ok' : q.status === '未选中' ? 'gray' : ''}">${q.status}</span></td></tr>`).join('') +
+    '</tbody></table>' : '<p class="muted">还没有报过价</p>';
+}
+
+async function loadQuoteBoard() {
+  const did = $('qDemand').value;
+  if (!did) return;
+  $('qBoard').innerHTML = '加载中…';
+  try {
+    const d = await api('/api/quotes?demand_id=' + did);
+    if (!d.total) {
+      $('qBoard').innerHTML = '<p class="muted">还没有供应商报价</p>';
+      $('qSummary').textContent = '';
+      return;
+    }
+    $('qSummary').textContent = `${d.summary.count} 份报价 · 最低 ${d.summary.lowest} / 最高 ${d.summary.highest} · 价差 ${d.summary.spread}% · 推荐 ${d.summary.recommend_company}`;
+    $('qBoard').innerHTML = `<table><thead><tr><th>供应商</th><th>单价</th><th>总价</th><th>交期</th><th>起订</th><th>账期</th><th>综合分</th><th>操作</th></tr></thead><tbody>` +
+      d.items.map(q => `<tr class="${q.id === d.summary.recommend_id ? 'rec' : ''}">
+        <td>${q.company}${q.claimed ? ' <span class="pill ok">已认领</span>' : ''}${q.id === d.summary.recommend_id ? ' <span class="pill">推荐</span>' : ''}</td>
+        <td><b>${q.unit_price}</b> 元</td>
+        <td>${q.total_price ? q.total_price.toLocaleString('zh-CN') : '—'}</td>
+        <td>${q.lead_days || '—'} 天</td>
+        <td>${q.moq_qty || '—'}</td>
+        <td class="muted">${q.payment_terms || '—'}</td>
+        <td><b>${q.rank_score}</b></td>
+        <td>${q.status === '已选中' ? '<span class="pill ok">已选定</span>' : `<button class="btn ghost" onclick="selectQuote(${q.id})">选定</button>`}</td>
+      </tr>`).join('') + '</tbody></table>';
+  } catch (e) { $('qBoard').innerHTML = `<p class="muted">加载失败：${e.message}</p>`; }
+}
+
+window.selectQuote = async qid => {
+  if (!confirm('选定后会自动生成对接、合同与应收，确认？')) return;
+  try {
+    const r = await api('/api/quotes/' + qid + '/select', { method: 'POST' });
+    toast(`已成交：${r.deal_no} / 合同 ${r.contract_no}`);
+    loadQuoteBoard(); viewQuotes();
+  } catch (e) { toast('选定失败：' + e.message); }
+};
+
+$('qLoad').onclick = loadQuoteBoard;
+$('qDemand').onchange = loadQuoteBoard;
+
+/* ---------- 合同详情（发货/签收） ---------- */
+window.openContract = async cid => {
+  $('cmask').classList.add('show');
+  $('cTitle').textContent = '合同 #' + cid;
+  $('cBody').innerHTML = '加载中…';
+  try {
+    const [cs, dl] = await Promise.all([
+      api('/api/contracts'),
+      api('/api/quotes/deliveries?contract_id=' + cid)
+    ]);
+    const c = cs.find(x => x.id === cid) || {};
+    $('cTitle').textContent = `${c.contract_no || '合同'} · ${money(c.amount)}`;
+    const pct = dl.progress || 0;
+    $('cBody').innerHTML = `
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <span class="muted">${c.deal_title || ''}</span>
+        <span class="pill ${c.delivery_status === '已签收' ? 'ok' : c.delivery_status === '部分签收' ? 'warn' : 'gray'}">${c.delivery_status || '未发货'}</span>
+      </div>
+      <div style="background:#f1f5f9;border-radius:99px;height:10px;overflow:hidden;margin-bottom:6px">
+        <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,var(--pri),#38bdf8)"></div>
+      </div>
+      <div class="muted" style="margin-bottom:14px">签收进度 ${dl.signed} / ${dl.qty}（${pct}%）</div>
+      ${dl.items.length ? `<table><thead><tr><th>批次</th><th>发货</th><th>已签收</th><th>状态</th><th>操作</th></tr></thead><tbody>` +
+        dl.items.map(x => `<tr><td>${x.batch_no}</td><td>${x.qty}</td><td>${x.signed_qty}</td>
+          <td><span class="pill ${x.status === '已签收' ? 'ok' : x.status === '部分签收' ? 'warn' : 'gray'}">${x.status}</span></td>
+          <td>${x.signed_qty < x.qty ? `<button class="btn ghost" onclick="signDelivery(${x.id}, ${cid}, ${x.qty - x.signed_qty})">签收</button>` : '—'}</td></tr>`).join('') +
+        '</tbody></table>' : '<p class="muted">还没有发货记录</p>'}
+      <div class="row" style="margin-top:14px">
+        <button class="btn" onclick="shipContract(${cid})">登记发货</button>
+      </div>`;
+  } catch (e) { $('cBody').innerHTML = `<p class="muted">加载失败：${e.message}</p>`; }
+};
+
+window.shipContract = async cid => {
+  const qty = prompt('本批发货数量（件/片）');
+  if (!qty || !/^\d+$/.test(qty)) { toast('请填数量'); return; }
+  try {
+    const r = await api('/api/quotes/deliveries', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ contract_id: cid, qty: +qty })
+    });
+    toast('已登记发货 ' + r.batch_no); openContract(cid);
+  } catch (e) { toast('发货失败：' + e.message); }
+};
+
+window.signDelivery = async (did, cid, remain) => {
+  const qty = prompt(`本次签收数量（剩余 ${remain}）`, String(remain));
+  if (!qty || !/^\d+$/.test(qty)) return;
+  try {
+    const r = await api('/api/quotes/deliveries/' + did + '/sign', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ signed_qty: +qty })
+    });
+    toast('签收成功：' + r.status); openContract(cid);
+  } catch (e) { toast('签收失败：' + e.message); }
+};
+
+$('cClose').onclick = () => $('cmask').classList.remove('show');
+$('cmask').onclick = e => { if (e.target === $('cmask')) $('cmask').classList.remove('show'); };
+
 /* ---------- 路由 ---------- */
-const titles = {dashboard:'概览', inbox:'对接消息', companies:'企业库', matching:'智能匹配', breakdown:'需求拆解', deals:'业务合同', finance:'财务台账', team:'团队与权限', me:'我的空间'};
+const titles = {dashboard:'概览', inbox:'对接消息', companies:'企业库', matching:'智能匹配', breakdown:'需求拆解', deals:'业务合同', finance:'财务台账', team:'团队与权限', me:'我的空间', quotes:'报价比价'};
 const renderers = {dashboard: viewDashboard, inbox: viewInbox, companies: searchCompanies,
-                   matching: viewMatching, breakdown: viewBreakdown, deals: viewContracts, finance: viewFinance, team: viewTeam, me: viewMe};
+                   matching: viewMatching, breakdown: viewBreakdown, deals: viewContracts, finance: viewFinance, team: viewTeam, me: viewMe, quotes: viewQuotes};
 async function gotoView(v, remember = true) {
   if (!renderers[v]) v = 'dashboard';
   document.querySelectorAll('#menu button').forEach(x => x.classList.toggle('active', x.dataset.view === v));
-  ['dashboard','inbox','companies','matching','breakdown','deals','finance','team','me']
+  ['dashboard','inbox','companies','matching','breakdown','deals','finance','team','me','quotes']
     .forEach(k => $('v-' + k).classList.toggle('hide', k !== v));
   $('title').textContent = titles[v];
   if (remember) { try { localStorage.setItem('app_view', v); } catch (e) {} }
