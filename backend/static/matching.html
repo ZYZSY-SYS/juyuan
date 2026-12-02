@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>资源撮合平台 · 演示</title>
+<style>
+  :root{--bd:#e2e8f0;--pri:#2563eb;--muted:#64748b;--ok:#16a34a;--warn:#d97706}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;background:#f8fafc;color:#1e293b}
+  header{background:#fff;border-bottom:1px solid var(--bd);padding:12px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  header h1{font-size:16px;margin:0}
+  .badge{font-size:12px;background:#eff6ff;color:var(--pri);padding:2px 8px;border-radius:99px}
+  main{max-width:1180px;margin:20px auto;padding:0 18px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:16px}
+  .card h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:600}
+  select,input,button{font:inherit;padding:7px 10px;border:1px solid var(--bd);border-radius:8px}
+  button{background:var(--pri);color:#fff;border-color:var(--pri);cursor:pointer}
+  button.ghost{background:#fff;color:var(--pri)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .item{border:1px solid #eef2f6;border-radius:8px;padding:10px;margin-bottom:8px;cursor:pointer;transition:.15s}
+  .item:hover{border-color:var(--pri);background:#f8fbff}
+  .item.active{border-color:var(--pri);background:#eff6ff}
+  .item b{font-size:13px}
+  .meta{color:var(--muted);font-size:12px}
+  .tag{display:inline-block;font-size:11px;background:#f1f5f9;border-radius:4px;padding:0 6px;margin-right:6px}
+  .score{font-size:20px;font-weight:700;color:var(--pri)}
+  pre{white-space:pre-wrap;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;font-size:12px;line-height:1.7}
+  .full{grid-column:1/-1}
+</style>
+</head>
+<body>
+<header>
+  <h1>资源撮合平台</h1>
+  <span class="badge">企业 ↔ 资源 ↔ 需求</span>
+  <select id="acct">
+    <option value="admin|Admin@123">admin</option>
+    <option value="manager01|Manager01@123">manager01</option>
+    <option value="sales01|Sales01@123">sales01</option>
+  </select>
+  <button id="login" class="ghost">登录</button>
+  <span id="who" class="meta">未登录</span>
+</header>
+
+<main>
+  <div class="card">
+    <h2>供给方资源（10 条）</h2>
+    <div id="resList" class="meta">登录后加载…</div>
+  </div>
+
+  <div class="card">
+    <h2>需求方需求（8 条）— 点一条发起匹配</h2>
+    <div id="demList" class="meta">登录后加载…</div>
+  </div>
+
+  <div class="card full" id="resultCard" style="display:none">
+    <h2>匹配结果 <span id="resultMeta" class="meta"></span></h2>
+    <div id="resultList"></div>
+  </div>
+
+  <div class="card full" id="scriptCard" style="display:none">
+    <h2>AI 对接话术 <span class="meta">（无 Key 走规则模板，标记 degraded）</span></h2>
+    <pre id="scriptBox"></pre>
+  </div>
+</main>
+
+<script>
+let token=null, currentDemand=null;
+const $=id=>document.getElementById(id);
+
+$('login').onclick=async()=>{
+  const [u,p]=$('acct').value.split('|');
+  const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({username:u,password:p})});
+  if(!r.ok){alert('登录失败');return;}
+  const d=await r.json(); token=d.access_token;
+  $('who').textContent=`${d.user.name} · ${d.user.role}`;
+  loadAll();
+};
+
+async function api(path,opt={}){
+  opt.headers=Object.assign({'Authorization':'Bearer '+token},opt.headers||{});
+  const r=await fetch(path,opt);
+  if(!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+async function loadAll(){
+  const [res,dem,ov]=await Promise.all([api('/api/matching/resources'),api('/api/matching/demands'),api('/api/matching/overview')]);
+  $('resList').innerHTML=res.map(r=>`
+    <div class="item">
+      <b>${r.title}</b> <span class="tag">${r.category}</span><span class="tag">${r.region}</span>
+      <div class="meta">${r.short_name} · ${r.capacity||'产能不限'}</div>
+      <div class="meta">${r.description||''}</div>
+    </div>`).join('');
+  $('demList').innerHTML=dem.map(d=>`
+    <div class="item" data-id="${d.id}" onclick="pickDemand(${d.id},this)">
+      <b>${d.title}</b> <span class="tag">${d.category}</span><span class="tag">${d.region}</span>
+      <div class="meta">${d.short_name} · 月需 ${d.monthly_qty||'面议'} · 预算 ${d.budget||'面议'}</div>
+    </div>`).join('');
+  $('resultMeta').textContent=`企业 ${ov.companies} · 资源 ${ov.resources} · 需求 ${ov.demands}`;
+}
+
+window.pickDemand=async(id,el)=>{
+  document.querySelectorAll('#demList .item').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active'); currentDemand=id;
+  $('resultCard').style.display='block'; $('scriptCard').style.display='none';
+  $('resultList').innerHTML='<span class="meta">匹配中…</span>';
+  const d=await api('/api/matching/match/'+id,{method:'POST'});
+  $('resultMeta').textContent=`需求：${d.demand.title} · 命中 ${d.count} 条 · 耗时 ${d.elapsed_ms}ms · degraded=${d.degraded}`;
+  $('resultList').innerHTML=d.matches.map(m=>`
+    <div class="item" style="cursor:default">
+      <div style="display:flex;justify-content:space-between;align-items:start">
+        <div><b>${m.company}</b> · ${m.title} <span class="tag">${m.category}</span><span class="tag">${m.region}</span></div>
+        <div class="score">${m.score}<span class="meta">分</span></div>
+      </div>
+      <div class="meta">${m.reason}</div>
+      <button class="ghost" style="margin-top:8px" onclick="genScript(${id},${m.resource_id})">生成对接话术</button>
+    </div>`).join('');
+};
+
+window.genScript=async(demandId,resId)=>{
+  const list=await api('/api/matching/matches?demand_id='+demandId);
+  const hit=list.find(x=>x.resource_title);
+  if(!hit){alert('没有匹配记录');return;}
+  const top=list[0];
+  const r=await api('/api/matching/script/'+top.id,{method:'POST'});
+  $('scriptCard').style.display='block';
+  $('scriptBox').textContent=r.script;
+  $('scriptCard').scrollIntoView({behavior:'smooth'});
+};
+</script>
+</body>
+</html>

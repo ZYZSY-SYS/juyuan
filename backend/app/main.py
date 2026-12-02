@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .api import auth, customers
+from .api import auth, customers, matching
 from .core.config import settings
 
 app = FastAPI(title="客户赋能平台", version="0.1.0",
@@ -12,6 +12,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://127.0.0.1:5173", "http
 
 app.include_router(auth.router)
 app.include_router(customers.router)
+app.include_router(matching.router)
 
 
 @app.get("/api/health", tags=["system"])
@@ -26,3 +27,6 @@ _STATIC = Path(__file__).resolve().parents[1] / "static"
 @app.get("/", include_in_schema=False)
 def index():
     return FileResponse(_STATIC / "index.html")
+@app.get("/matching", include_in_schema=False)
+def matching_page():
+    return FileResponse(_STATIC / "matching.html")
