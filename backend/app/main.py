@@ -4,6 +4,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from .api import accounts, auth, breakdown, business, companies, customers, insight, matching, posts
 from .core.config import settings
 
+import pathlib
+
+_STATIC_DIR = pathlib.Path(__file__).resolve().parents[1] / "static"
+
 app = FastAPI(title="客户赋能平台", version="0.1.0",
               description="项目一 · FastAPI 后端（最小可跑版）")
 
@@ -26,6 +30,7 @@ def health():
     return {"status": "ok", "app": settings.APP_NAME}
 from pathlib import Path
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 _STATIC = Path(__file__).resolve().parents[1] / "static"
 
@@ -42,3 +47,11 @@ def workspace():
 @app.get("/wall", include_in_schema=False)
 def demand_wall():
     return FileResponse(_STATIC / "wall.html")
+
+# 静态资源（图标等）
+app.mount("/assets", StaticFiles(directory=str(_STATIC_DIR)), name="assets")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return FileResponse(_STATIC_DIR / "favicon-32.png", media_type="image/png")
