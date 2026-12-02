@@ -109,6 +109,8 @@
       <button data-view="team"><span class="dot"></span>团队与权限</button>
       <button data-view="deals"><span class="dot"></span>业务合同</button>
       <button data-view="finance"><span class="dot"></span>财务台账</button>
+      <div class="grp">我的</div>
+      <button data-view="me"><span class="dot"></span>我的空间</button>
     </div>
     <div class="side-foot">
       <div class="pal">
@@ -227,6 +229,31 @@
         </div>
       </div>
       <div class="card"><h3>企业资料</h3><div id="companyBox" class="muted">加载中…</div></div>
+    </div>
+
+    <!-- 我的空间 -->
+    <div id="v-me" class="hide">
+      <div class="card"><h3>账号</h3>
+        <div class="row" style="gap:18px;flex-wrap:wrap;align-items:flex-end">
+          <div><div class="muted" style="margin-bottom:4px">姓名</div><input id="pfName" style="padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit"></div>
+          <div><div class="muted" style="margin-bottom:4px">邮箱</div><input id="pfEmail" placeholder="选填" style="padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit"></div>
+          <button class="btn primary" id="pfSave">保存资料</button>
+          <span class="muted" id="pfMeta"></span>
+        </div>
+        <div class="row" style="gap:18px;flex-wrap:wrap;align-items:flex-end;margin-top:16px">
+          <div><div class="muted" style="margin-bottom:4px">原密码</div><input id="pwOld" type="password" style="padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit"></div>
+          <div><div class="muted" style="margin-bottom:4px">新密码（≥6 位）</div><input id="pwNew" type="password" style="padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit"></div>
+          <button class="btn" id="pwSave">修改密码</button>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>我的收藏 <span class="muted" id="favCount"></span></h3>
+          <div id="favList" class="muted">加载中…</div></div>
+        <div class="card"><h3>浏览历史 <span class="muted" id="hisCount"></span></h3>
+          <div id="hisList" class="muted">加载中…</div>
+          <div class="row" style="margin-top:10px"><button class="btn ghost" id="hisClear">清空历史</button></div>
+        </div>
+      </div>
     </div>
 
     <!-- 业务 -->
@@ -572,10 +599,15 @@ window.openCompany = async id => {
   $('mask').classList.add('show');
   $('mTitle').textContent = '企业详情';
   $('mBody').innerHTML = '加载中…';
-  const c = await api('/api/companies/' + id);
+  const c = await api('/api/companies/' + id + '?track=true');
+  let faved = false;
+  try { faved = (await api('/api/profile/favorites/' + id)).favorited; } catch (e) {}
   $('mTitle').textContent = c.name;
   $('mBody').innerHTML = `
-    <div class="row" style="margin:8px 0 14px">${(c.tags || []).map(t => `<span class="pill">${t}</span>`).join(' ')}</div>
+    <div class="row" style="margin:8px 0 14px;justify-content:space-between;align-items:center">
+      <div>${(c.tags || []).map(t => `<span class="pill">${t}</span>`).join(' ')}</div>
+      <button class="btn" id="favBtn" data-on="${faved ? 1 : 0}">${faved ? '★ 已收藏' : '☆ 收藏'}</button>
+    </div>
     <table><tbody>
       <tr><td class="muted">地区</td><td>${c.province || '—'} · ${c.city || '—'}</td></tr>
       <tr><td class="muted">规模</td><td>${c.scale || '—'}${c.employees ? ' · ' + c.employees + ' 人' : ''}</td></tr>
@@ -586,6 +618,11 @@ window.openCompany = async id => {
       <tr><td class="muted">主营</td><td>${c.main_products || '—'}</td></tr>
       <tr><td class="muted">认证</td><td>${c.certifications || '—'}</td></tr>
       <tr><td class="muted">市场</td><td>${c.export_markets || '—'}</td></tr>
+      <tr><td class="muted">商务合作</td><td>${(c.moq_qty ? '起订 ' + c.moq_qty + ' 件' : '起订量未填')
+        }${c.lead_days ? ' · 交期 ' + c.lead_days + ' 天' : ''}${c.monthly_capacity ? ' · ' + c.monthly_capacity : ''}${
+        c.oem_support ? ' · <span class="pill ok">可代工</span>' : ''}${c.sample_support ? ' <span class="pill ok">可打样</span>' : ''}</td></tr>
+      <tr><td class="muted">账期 / 价格</td><td>${c.payment_terms || '—'}${c.price_note ? ' · ' + c.price_note : ''}</td></tr>
+      <tr><td class="muted">联系方式</td><td>${c.contact_phone ? c.contact_name + ' ' + (c.contact_position || '') + ' ' + c.contact_phone : '待企业认领后公开'}</td></tr>
       <tr><td class="muted">资源</td><td>${c.resources.length ? c.resources.map(r => r.title).join('、') : '暂无'}</td></tr>
       <tr><td class="muted">需求</td><td>${c.demands.length ? c.demands.map(r => r.title).join('、') : '暂无'}</td></tr>
       <tr><td class="muted">对接记录</td><td>${c.deals.length} 条</td></tr>
@@ -598,6 +635,18 @@ window.openCompany = async id => {
       ${c.claimed ? '' : `<button class="btn primary" onclick="claimCompany(${c.id})">我是这家企业，认领</button>`}
     </div>
     <div id="aiBox"></div>`;
+  $('favBtn').onclick = () => toggleFav(id, $('favBtn'));
+};
+
+window.toggleFav = async (cid, btn) => {
+  const on = btn.dataset.on === '1';
+  try {
+    if (on) await api('/api/profile/favorites/' + cid, { method: 'DELETE' });
+    else await api('/api/profile/favorites/' + cid, { method: 'POST' });
+    btn.dataset.on = on ? '0' : '1';
+    btn.textContent = on ? '☆ 收藏' : '★ 已收藏';
+    toast(on ? '已取消收藏' : '已加入收藏');
+  } catch (e) { toast('操作失败：' + e.message); }
 };
 
 window.claimCompany = async cid => {
@@ -896,14 +945,84 @@ function bindCompanyHover(root) {
   });
 }
 
+/* ---------- 我的空间（设置 / 收藏 / 历史） ---------- */
+async function viewMe() {
+  const me = await api('/api/accounts/me');
+  $('pfName').value = me.name || '';
+  $('pfEmail').value = me.email || '';
+  $('pfMeta').textContent = [
+    me.company ? me.company.name : '未绑定企业',
+    me.is_owner ? '企业负责人' : '成员',
+    me.perms && me.perms.length ? '权限 ' + me.perms.length + ' 项' : ''
+  ].filter(Boolean).join(' · ');
+
+  // 收藏
+  const fav = await api('/api/profile/favorites');
+  $('favCount').textContent = fav.total ? '(' + fav.total + ')' : '';
+  $('favList').innerHTML = fav.total ? fav.items.map(c => `
+    <div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9">
+      <div style="flex:1">
+        <a href="#" data-cid="${c.id}" onclick="openCompany(${c.id});return false"><b>${c.name}</b></a>
+        <div class="muted">${c.industry || '—'} · ${c.province || ''}${c.city || ''}${c.main_products ? ' · ' + c.main_products : ''}</div>
+      </div>
+      <button class="btn ghost" onclick="unfavFromList(${c.id})">取消</button>
+    </div>`).join('') : '<p class="muted">还没有收藏，去企业库点开企业按「☆ 收藏」</p>';
+
+  // 历史
+  const his = await api('/api/profile/history');
+  $('hisCount').textContent = his.total ? '(' + his.total + ')' : '';
+  $('hisList').innerHTML = his.total ? his.items.map(c => `
+    <div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9">
+      <div style="flex:1">
+        <a href="#" data-cid="${c.id}" onclick="openCompany(${c.id});return false">${c.name}</a>
+        <div class="muted">${c.industry || '—'} · ${(c.viewed_at || '').toString().replace('T', ' ').slice(5, 16)}</div>
+      </div>
+      <button class="btn ghost" onclick="toggleFav(${c.id}, {dataset:{on:'0'}, textContent:''})">收藏</button>
+    </div>`).join('') : '<p class="muted">还没有浏览记录</p>';
+  bindCompanyHover($('favList'));
+  bindCompanyHover($('hisList'));
+}
+
+window.unfavFromList = async cid => {
+  await api('/api/profile/favorites/' + cid, { method: 'DELETE' });
+  toast('已取消收藏'); viewMe();
+};
+
+$('pfSave').onclick = async () => {
+  const body = { real_name: $('pfName').value.trim() || null, email: $('pfEmail').value.trim() || null };
+  if (!body.real_name) { toast('姓名不能为空'); return; }
+  try {
+    await api('/api/profile/me', { method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+    toast('资料已保存'); viewMe();
+  } catch (e) { toast('保存失败：' + e.message); }
+};
+
+$('pwSave').onclick = async () => {
+  const oldPwd = $('pwOld').value, newPwd = $('pwNew').value;
+  if (!oldPwd || newPwd.length < 6) { toast('请填原密码，新密码至少 6 位'); return; }
+  try {
+    const r = await api('/api/profile/password', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({old_password: oldPwd, new_password: newPwd})
+    });
+    toast(r.hint || '密码已修改'); $('pwOld').value = ''; $('pwNew').value = '';
+  } catch (e) { toast('修改失败：' + e.message); }
+};
+
+$('hisClear').onclick = async () => {
+  if (!confirm('确认清空浏览历史？')) return;
+  await api('/api/profile/history', { method: 'DELETE' });
+  toast('已清空'); viewMe();
+};
+
 /* ---------- 路由 ---------- */
-const titles = {dashboard:'概览', inbox:'对接消息', companies:'企业库', matching:'智能匹配', breakdown:'需求拆解', deals:'业务合同', finance:'财务台账', team:'团队与权限'};
+const titles = {dashboard:'概览', inbox:'对接消息', companies:'企业库', matching:'智能匹配', breakdown:'需求拆解', deals:'业务合同', finance:'财务台账', team:'团队与权限', me:'我的空间'};
 const renderers = {dashboard: viewDashboard, inbox: viewInbox, companies: searchCompanies,
-                   matching: viewMatching, breakdown: viewBreakdown, deals: viewContracts, finance: viewFinance, team: viewTeam};
+                   matching: viewMatching, breakdown: viewBreakdown, deals: viewContracts, finance: viewFinance, team: viewTeam, me: viewMe};
 async function gotoView(v, remember = true) {
   if (!renderers[v]) v = 'dashboard';
   document.querySelectorAll('#menu button').forEach(x => x.classList.toggle('active', x.dataset.view === v));
-  ['dashboard','inbox','companies','matching','breakdown','deals','finance','team']
+  ['dashboard','inbox','companies','matching','breakdown','deals','finance','team','me']
     .forEach(k => $('v-' + k).classList.toggle('hide', k !== v));
   $('title').textContent = titles[v];
   if (remember) { try { localStorage.setItem('app_view', v); } catch (e) {} }

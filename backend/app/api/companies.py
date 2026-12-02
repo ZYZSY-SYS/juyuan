@@ -157,7 +157,8 @@ def suggest(q: str, user: User = Depends(current_user), db: Session = Depends(ge
 
 
 @router.get("/{cid}")
-def detail(cid: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def detail(cid: int, track: bool = False, user: User = Depends(current_user),
+           db: Session = Depends(get_db)):
     co = db.execute(text("SELECT * FROM companies WHERE id=:id"), {"id": cid}).mappings().first()
     if not co:
         raise HTTPException(404, "企业不存在")
@@ -182,6 +183,13 @@ def detail(cid: int, user: User = Depends(current_user), db: Session = Depends(g
         JOIN deals d ON d.id = c.deal_id
         WHERE d.buyer_company_id = :id OR d.supplier_company_id = :id"""), {"id": cid}).mappings().first()
     co["finance"] = dict(fin)
+    if track:
+        try:
+            from .profile import track_view
+            track_view(db, user.id, cid)
+            db.commit()
+        except Exception:
+            db.rollback()
     co["claimed"] = bool(db.execute(text(
         "SELECT 1 FROM users WHERE company_id=:i LIMIT 1"), {"i": cid}).scalar())
     return co
