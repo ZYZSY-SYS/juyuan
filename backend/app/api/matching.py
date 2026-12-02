@@ -114,7 +114,7 @@ def run_match(demand_id: int, user: User = Depends(current_user), db: Session = 
     demand = dict(demand)
 
     resources = [dict(r) for r in db.execute(text("""
-        SELECT r.*, c.name AS company_name FROM resources r
+        SELECT r.*, c.id AS company_id, c.name AS company_name FROM resources r
         JOIN companies c ON c.id = r.company_id
         WHERE r.status = '在供'
     """)).mappings()]
@@ -131,6 +131,7 @@ def run_match(demand_id: int, user: User = Depends(current_user), db: Session = 
                                     breakdown=VALUES(breakdown), degraded=1
         """), {"d": demand_id, "r": res["id"], "s": score, "why": reason, "bd": breakdown})
         results.append({"resource_id": res["id"], "company": res["company_name"],
+                        "supplier_company_id": res["company_id"],
                         "title": res["title"], "category": res["category"],
                         "capacity": res["capacity"], "region": res["region"],
                         "score": score, "reason": reason})
@@ -140,7 +141,7 @@ def run_match(demand_id: int, user: User = Depends(current_user), db: Session = 
                     "VALUES (:d, :m, :ms, 1)"), {"d": demand_id, "m": len(results), "ms": ms})
     db.commit()
     results.sort(key=lambda x: x["score"], reverse=True)
-    return {"demand": {"id": demand_id, "title": demand["title"], "category": demand["category"],
+    return {"demand": {"id": demand_id, "buyer_company_id": demand["company_id"], "title": demand["title"], "category": demand["category"],
                        "region": demand["region"], "monthly_qty": demand["monthly_qty"]},
             "count": len(results), "elapsed_ms": ms, "degraded": True, "matches": results}
 

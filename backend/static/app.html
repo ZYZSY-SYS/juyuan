@@ -98,7 +98,16 @@
     <!-- 对接 -->
     <div id="v-inbox" class="hide">
       <div class="grid2">
-        <div class="card"><h3>对接记录</h3><div id="dealList"></div></div>
+        <div class="card"><h3>对接记录</h3>
+          <div class="row" style="margin-bottom:10px">
+            <select id="dfilter" onchange="viewInbox()">
+              <option value="">全部状态</option>
+              <option>待联系</option><option>沟通中</option><option>已报价</option>
+              <option>已签约</option><option>已终止</option>
+            </select>
+            <span class="muted" id="dcount"></span>
+          </div>
+          <div id="dealList"></div></div>
         <div class="card" id="dealDetailCard"><h3>详情</h3><div id="dealDetail" class="muted">左侧点一条对接查看详情与时间线</div></div>
       </div>
     </div>
@@ -193,12 +202,14 @@ async function viewDashboard() {
 
 /* ---------- 对接 ---------- */
 async function viewInbox() {
-  const deals = await api('/api/deals');
+  const st = $('dfilter') ? $('dfilter').value : '';
+  const deals = await api('/api/deals' + (st ? '?status=' + encodeURIComponent(st) : ''));
+  if ($('dcount')) $('dcount').textContent = `${deals.length} 条`;
   $('dealList').innerHTML = `<table><thead><tr><th>对接</th><th>状态</th><th>金额</th></tr></thead><tbody>` +
     deals.map(d => `<tr onclick="openDeal(${d.id})" style="cursor:pointer">
       <td>${d.title}<div class="muted">${d.buyer_name} → ${d.supplier_name}</div></td>
       <td>${pill(d.status)}</td><td>${d.amount ? money(d.amount) : '—'}</td></tr>`).join('') +
-    '</tbody></table>';
+    '</tbody></table>' + (deals.length ? '' : '<p class="muted">没有符合条件的对接</p>');
 }
 
 window.openDeal = async id => {
@@ -211,6 +222,10 @@ window.openDeal = async id => {
     <div style="margin:14px 0 8px"><b>流转到</b></div>
     <div class="row" id="statusBtns">${d.statuses.map(s =>
       `<button class="btn ghost" onclick="setStatus(${d.id},'${s}')">${s}</button>`).join('')}</div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn ghost" onclick="editNext(${d.id},'${d.status}')">编辑下一步</button>
+      <button class="btn" onclick="makeContract(${d.id},'${d.title}',${d.amount || 0})">生成合同</button>
+    </div>
     <div style="margin:16px 0 8px"><b>时间线</b></div>
     <ul class="timeline">${d.events.map(e => `<li><b>${e.from_status ? e.from_status + ' → ' : ''}${e.to_status}</b>
       <span>${e.note || ''} · ${e.operator_name || ''} · ${e.created_at.replace('T',' ').slice(0,16)}</span></li>`).join('')}</ul>`;
@@ -222,6 +237,30 @@ window.setStatus = async (id, st) => {
     body: JSON.stringify({to_status: st, note: `工作台手动流转到 ${st}`})
   });
   await openDeal(id); await viewInbox();
+};
+
+window.editNext = async (id, curStatus) => {
+  const action = prompt('下一步做什么？', '等对方回复');
+  if (!action) return;
+  const at = prompt('截止日期（YYYY-MM-DD，可留空）', '2026-12-10');
+  await api(`/api/deals/${id}/status`, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({to_status: curStatus, note: '更新下一步：' + action,
+                          next_action: action, next_at: at || null})
+  });
+  await openDeal(id);
+};
+
+window.makeContract = async (dealId, title, amount) => {
+  const val = prompt('合同金额', amount || 1000000);
+  if (!val) return;
+  const due = prompt('应收到期日（YYYY-MM-DD）', '2027-01-31');
+  const r = await api('/api/contracts', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({deal_id: dealId, title: title + ' 合同',
+                          amount: parseFloat(val), due_date: due || null})
+  });
+  alert('已生成合同 ' + r.contract_no + '，并自动创建一条应收');
 };
 
 /* ---------- 企业库 ---------- */
@@ -254,12 +293,16 @@ window.runMatch = async id => {
   $('matchOut').classList.remove('muted');
   $('matchOut').textContent = '匹配中…';
   const d = await api('/api/matching/match/' + id, {method: 'POST'});
+  window.__lastDemand = d.demand;
   $('scriptCard').classList.add('hide');
   $('matchOut').innerHTML = `<div class="muted">命中 ${d.count} 条 · ${d.elapsed_ms}ms · 降级=${{'true':'是','false':'否'}[String(d.degraded)]}</div>` +
     d.matches.map(m => `<div style="border-bottom:1px solid #f1f5f9;padding:10px 0">
       <div class="row" style="justify-content:space-between">
         <b>${m.company}</b><span class="pill">${m.score} 分</span></div>
-      <div class="muted">${m.title} · ${m.reason}</div></div>`).join('') +
+      <div class="muted">${m.title} · ${m.reason}</div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn ghost" onclick="createDeal(${d.demand.id}, ${m.supplier_company_id}, '${m.company}', ${m.resource_id})">发起对接</button>
+      </div></div>`).join('') +
     `<div class="row" style="margin-top:12px"><button class="btn" onclick="genScript(${id})">生成对接话术</button></div>`;
 };
 window.genScript = async demandId => {
@@ -268,6 +311,21 @@ window.genScript = async demandId => {
   const r = await api('/api/matching/script/' + list[0].id, {method: 'POST'});
   $('scriptCard').classList.remove('hide');
   $('scriptBox').textContent = r.script;
+};
+
+/* 从匹配结果发起对接 */
+window.createDeal = async (demandId, supplierId, supplierName, resourceId) => {
+  const buyerId = window.__lastDemand ? window.__lastDemand.buyer_company_id : null;
+  const title = (window.__lastDemand ? window.__lastDemand.title : '需求') + ' → ' + supplierName;
+  const r = await api('/api/deals', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({title, buyer_company_id: buyerId,
+                          supplier_company_id: supplierId,
+                          demand_id: demandId, resource_id: resourceId})
+  });
+  alert('已创建对接 ' + r.deal_no + '，正在跳转…');
+  await gotoView('inbox');
+  await openDeal(r.id);
 };
 
 /* ---------- 业务 ---------- */
@@ -308,16 +366,15 @@ window.pay = async (id, remain) => {
 const titles = {dashboard:'概览', inbox:'对接消息', companies:'企业库', matching:'智能匹配', deals:'业务合同', finance:'财务台账'};
 const renderers = {dashboard: viewDashboard, inbox: viewInbox, companies: searchCompanies,
                    matching: viewMatching, deals: viewContracts, finance: viewFinance};
+async function gotoView(v) {
+  document.querySelectorAll('#menu button').forEach(x => x.classList.toggle('active', x.dataset.view === v));
+  ['dashboard','inbox','companies','matching','deals','finance']
+    .forEach(k => $('v-' + k).classList.toggle('hide', k !== v));
+  $('title').textContent = titles[v];
+  await renderers[v]();
+}
 document.querySelectorAll('#menu button').forEach(b => {
-  b.onclick = async () => {
-    document.querySelectorAll('#menu button').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-    const v = b.dataset.view;
-    ['dashboard','inbox','companies','matching','deals','finance']
-      .forEach(k => $('v-' + k).classList.toggle('hide', k !== v));
-    $('title').textContent = titles[v];
-    await renderers[v]();
-  };
+  b.onclick = () => gotoView(b.dataset.view);
 });
 $('csearch').onclick = searchCompanies;
 initCompanies();
