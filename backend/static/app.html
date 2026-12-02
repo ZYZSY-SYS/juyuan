@@ -116,7 +116,7 @@
     <div id="v-companies" class="hide">
       <div class="card">
         <div class="row" style="margin-bottom:12px">
-          <input id="cq" placeholder="企业名称 / 简称 / 城市" style="flex:1;min-width:220px">
+          <input id="cq" placeholder="试试：广州汽车 / 锂电 / 广洲（错字也能搜）" style="flex:1;min-width:240px">
           <select id="cind"></select>
           <select id="cprov"></select>
           <button class="btn" id="csearch">搜索</button>
@@ -275,10 +275,15 @@ async function searchCompanies() {
   if ($('cind').value) p.set('industry', $('cind').value);
   if ($('cprov').value) p.set('province', $('cprov').value);
   const d = await api('/api/companies?' + p);
-  $('cinfo').textContent = `共 ${d.total} 家企业（显示前 ${d.items.length} 条）`;
-  $('clist').innerHTML = `<table><thead><tr><th>企业</th><th>行业</th><th>地区</th></tr></thead><tbody>` +
-    d.items.map(c => `<tr><td>${c.name}</td><td><span class="pill">${c.industry}</span></td>
-      <td class="muted">${c.province} · ${c.city}</td></tr>`).join('') + '</tbody></table>';
+  const modeTxt = d.mode === 'and' ? '精确匹配' : (d.mode === 'or' ? '模糊匹配（已自动放宽）' : '条件筛选');
+  $('cinfo').textContent = `共 ${d.total} 家 · ${modeTxt}` +
+    (d.tokens && d.tokens.length ? ` · 命中词：${d.tokens.join(' / ')}` : '');
+  $('clist').innerHTML = `<table><thead><tr><th>企业</th><th>标签</th><th>地区</th><th>相关度</th></tr></thead><tbody>` +
+    d.items.map(c => `<tr>
+      <td>${c.name}</td>
+      <td>${(c.tags || []).slice(0, 5).map(t => `<span class="pill">${t}</span>`).join(' ')}</td>
+      <td class="muted">${c.province} · ${c.city}</td>
+      <td>${c.score ? `<b>${c.score}</b>` : '—'}</td></tr>`).join('') + '</tbody></table>';
 }
 
 /* ---------- 匹配 ---------- */
