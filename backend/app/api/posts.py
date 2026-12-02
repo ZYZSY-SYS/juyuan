@@ -149,6 +149,58 @@ def contact(pid: int, user: User = Depends(current_user), db: Session = Depends(
                         "wechat": p["contact_wechat"]}}
 
 
+@router.get("/mine/list")
+def my_posts(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    rows = [dict(r) for r in db.execute(text("""
+        SELECT id, type, title, category, region, budget, status, views, contacts, created_at
+        FROM posts WHERE created_by=:u ORDER BY id DESC"""), {"u": user.id}).mappings()]
+    return {"total": len(rows), "items": rows}
+
+
+class PostPatch(BaseModel):
+    title: str | None = Field(default=None, min_length=4, max_length=120)
+    content: str | None = Field(default=None, max_length=2000)
+    category: str | None = None
+    region: str | None = None
+    budget: str | None = None
+    contact_phone: str | None = None
+    status: str | None = Field(default=None, pattern="^(已关闭|待审核)$")
+
+
+@router.patch("/{pid}")
+def patch_post(pid: int, body: PostPatch, user: User = Depends(current_user),
+               db: Session = Depends(get_db)):
+    p = db.execute(text("SELECT * FROM posts WHERE id=:i"), {"i": pid}).mappings().first()
+    if not p:
+        raise HTTPException(404, "帖子不存在")
+    if p["created_by"] != user.id and user.role_code != "admin":
+        raise HTTPException(403, "只能修改自己发布的内容")
+    fields = {k: v for k, v in body.model_dump().items() if v is not None}
+    if not fields:
+        return {"ok": True, "changed": 0}
+    if "status" in fields and user.role_code != "admin" and fields["status"] != "已关闭":
+        raise HTTPException(403, "非管理员只能下架自己的内容")
+    sets = ", ".join(f"{k}=:{k}" for k in fields)
+    db.execute(text(f"UPDATE posts SET {sets} WHERE id=:pid"), {**fields, "pid": pid})
+    db.execute(text("INSERT INTO audit_logs(user_id, action, detail) VALUES (:u,'post.patch',:d)"),
+               {"u": user.id, "d": f"post#{pid} {list(fields)}"[:300]})
+    db.commit()
+    return {"ok": True, "changed": len(fields)}
+
+
+@router.get("/admin/pending")
+def pending(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if user.role_code != "admin":
+        raise HTTPException(403, "仅管理员可查看")
+    rows = [dict(r) for r in db.execute(text("""
+        SELECT p.id, p.type, p.title, p.status, p.created_at, u.real_name AS author,
+               c.name AS company_name
+        FROM posts p LEFT JOIN users u ON u.id = p.created_by
+        LEFT JOIN companies c ON c.id = p.company_id
+        WHERE p.status <> '已发布' ORDER BY p.id DESC""")).mappings()]
+    return {"total": len(rows), "items": rows}
+
+
 class StatusIn(BaseModel):
     status: str = Field(pattern="^(待审核|已发布|已关闭)$")
 

@@ -122,6 +122,17 @@ fetch('/api/matching/overview').then(r => r.json()).then(d => {
   });
 }).catch(() => {});
 
+fetch('/api/posts?limit=3').then(r => r.json()).then(d => {
+  const el = document.getElementById('latestStrip');
+  if (!el) return;
+  el.innerHTML = d.items.map(p => `
+    <div class="card" style="cursor:pointer" onclick="location.href='/wall'">
+      <div class="k">${p.type} · ${p.category || ''}</div>
+      <h3 style="font-size:17px">${p.title}</h3>
+      <p>${(p.content || '').slice(0, 60)}…</p>
+      <p style="margin-top:10px;color:#94a3b8;font-size:12.5px">${p.company_name || '平台代发'} · ${p.region || ''} · 浏览 ${p.views}</p>
+    </div>`).join('');
+}).catch(() => {});
 /* 区域 */
   .regions{display:flex;flex-wrap:wrap;gap:10px}
   .chip{border:1px solid var(--line);border-radius:99px;padding:9px 17px;font-size:14px;background:#fff;opacity:0;transform:scale(.95);transition:.45s}
@@ -259,7 +270,13 @@ fetch('/api/matching/overview').then(r => r.json()).then(d => {
   </div>
 </div></section>
 
-<section id="region"><div class="wrap">
+<section id="wall-strip" style="padding-top:0"><div class="wrap">
+  <p class="eyebrow">LIVE DEMAND</p>
+  <h2 class="big">正在找合作的需求</h2>
+  <p class="lead">企业自己发布的需求与广告，任何人都能看；登录后可直接联系，平台会生成一条可追踪的对接记录。</p>
+  <div class="cards" id="latestStrip"></div>
+  <div style="margin-top:22px"><a class="btn lg" href="/wall">进入需求墙 →</a></div>
+</div></section><section id="region"><div class="wrap">
   <p class="eyebrow">COVERAGE</p>
   <h2 class="big">覆盖的产业带</h2>
   <p class="lead">按省份统计的企业样本分布，登录后可查看明细并按行业筛选。</p>
@@ -364,6 +381,17 @@ fetch('/api/matching/overview').then(r => r.json()).then(d => {
   });
 }).catch(() => {});
 
+fetch('/api/posts?limit=3').then(r => r.json()).then(d => {
+  const el = document.getElementById('latestStrip');
+  if (!el) return;
+  el.innerHTML = d.items.map(p => `
+    <div class="card" style="cursor:pointer" onclick="location.href='/wall'">
+      <div class="k">${p.type} · ${p.category || ''}</div>
+      <h3 style="font-size:17px">${p.title}</h3>
+      <p>${(p.content || '').slice(0, 60)}…</p>
+      <p style="margin-top:10px;color:#94a3b8;font-size:12.5px">${p.company_name || '平台代发'} · ${p.region || ''} · 浏览 ${p.views}</p>
+    </div>`).join('');
+}).catch(() => {});
 /* 区域 */
 fetch('/api/companies/facets').then(r => r.json()).then(d => {
   $('regions').innerHTML = d.provinces.map(p => `<span class="chip">${p.name}<b>${p.count}</b></span>`).join('');
