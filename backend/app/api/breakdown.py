@@ -95,15 +95,23 @@ def _match_companies(db: Session, tags: list[str], limit: int = 3) -> list[dict]
     return out[:limit]
 
 
-def _ai_items(text: str, key: str) -> list[dict] | None:
+def _tag_vocab(db: Session, limit: int = 40) -> list[str]:
+    rows = db.execute(text(
+        "SELECT tag, COUNT(*) c FROM company_tags GROUP BY tag ORDER BY c DESC LIMIT :l"),
+        {"l": limit}).mappings()
+    return [r["tag"] for r in rows]
+
+
+def _ai_items(text: str, key: str, db: Session) -> list[dict] | None:
     try:
         from openai import OpenAI
         client = OpenAI(api_key=key, base_url=os.getenv("LLM_BASE_URL", "https://api.deepseek.com"))
+        tags = _tag_vocab(db)
         prompt = (
-            f"用户想做：{text}。请把它拆解为采购/生产环节清单，最多 8 项。"
-            "只输出 JSON 数组，每项形如 "
-            '{"link":"环节名","item":"具体需求","spec":"规格说明","tags":["标签1","标签2"]}。'
-            "标签用于在供应商库里检索，尽量用：电池/电芯/代工/制造/消费电子/物流/跨境/电商/材料/光伏。"
+            f"用户想做：{text}。请拆解为采购/生产/服务环节，最多 8 项。\n"
+            "只输出 JSON 数组，不要任何解释，每项形如：\n"
+            '{"link":"环节名","item":"具体需求","spec":"规格说明","tags":["标签1"]}\n'
+            f"tags 必须从下面词表中选 1-2 个，不得自造；若该环节在词表中确实没有合适标签，就输出空数组 []：{', '.join(tags)}"
         )
         r = client.chat.completions.create(model=os.getenv("LLM_MODEL", "deepseek-chat"),
                                            messages=[{"role": "user", "content": prompt}], timeout=25)
@@ -128,7 +136,7 @@ def breakdown(body: ReqIn, user: User = Depends(current_user), db: Session = Dep
 
     key = os.getenv("LLM_API_KEY", "").strip()
     if key:
-        ai = _ai_items(body.text, key)
+        ai = _ai_items(body.text, key, db)
         if ai:
             items = ai
             degraded, provider = False, "deepseek"

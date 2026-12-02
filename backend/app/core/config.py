@@ -1,3 +1,6 @@
+from dotenv import load_dotenv
+load_dotenv()  # 让 .env 进入 os.environ，供 os.getenv 使用
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 

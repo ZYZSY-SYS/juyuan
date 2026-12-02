@@ -87,7 +87,7 @@ def ai_profile(cid: int, user: User = Depends(current_user), db: Session = Depen
             client = OpenAI(api_key=key, base_url=os.getenv("LLM_BASE_URL", "https://api.deepseek.com"))
             prompt = (f"企业：{co['name']}；行业标签：{'、'.join(tags)}；"
                       f"资源{res_cnt}条，需求{dem_cnt}条，对接{deal_cnt}条。"
-                      "请用 80 字内给出该企业的价值等级(A/B/C)、两个画像标签、一句跟进建议。")
+                      "请用 80 字内只给出：两个画像标签 + 一句跟进建议。不要写等级评分。")
             r = client.chat.completions.create(
                 model=os.getenv("LLM_MODEL", "deepseek-chat"),
                 messages=[{"role": "user", "content": prompt}], timeout=15)
