@@ -104,7 +104,17 @@
   <main>
     <div class="top">
       <h1 id="title">概览</h1>
-      <div class="hint" id="hint"></div>
+      <div class="row">
+        <span class="pill warn" title="库内企业名称/行业/地区取自公开信息，其余为教学演示数据">演示数据</span>
+        <select id="quickSwitch" title="演示用：快速切换账号">
+          <option value="">切换账号…</option>
+          <option value="admin|Admin@123">admin（管理员）</option>
+          <option value="manager01|Manager01@123">manager01（部门经理）</option>
+          <option value="sales01|Sales01@123">sales01（销售）</option>
+          <option value="sales02|Sales02@123">sales02（销售）</option>
+        </select>
+        <span class="hint" id="hint"></span>
+      </div>
     </div>
 
     <!-- 概览 -->
@@ -219,11 +229,49 @@ document.querySelectorAll('.pal i').forEach(el => {
 
 async function api(path, opt = {}) {
   opt.headers = Object.assign({ Authorization: 'Bearer ' + token }, opt.headers || {});
-  const r = await fetch(path, opt);
+  let r;
+  try { r = await fetch(path, opt); }
+  catch (e) { toast('网络错误：' + e.message); throw e; }
   if (r.status === 401) { localStorage.clear(); location.href = '/'; throw new Error('401'); }
-  if (!r.ok) throw new Error(await r.text());
+  if (!r.ok) {
+    let msg = await r.text();
+    try { const j = JSON.parse(msg); msg = j.detail || j.error || msg; } catch (_) {}
+    toast('请求失败 ' + r.status + '：' + String(msg).slice(0, 120));
+    throw new Error(msg);
+  }
   return r.json();
 }
+
+/* 轻量提示条 */
+function toast(msg) {
+  let el = document.getElementById('__toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = '__toast';
+    el.style.cssText = 'position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:#0b1220;color:#fff;padding:11px 18px;border-radius:10px;font-size:13.5px;z-index:99;box-shadow:0 12px 30px rgba(0,0,0,.25);opacity:0;transition:.25s';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.opacity = '1';
+  clearTimeout(el.__t);
+  el.__t = setTimeout(() => { el.style.opacity = '0'; }, 3200);
+}
+
+/* 快捷切换账号（演示用） */
+$('quickSwitch').onchange = async e => {
+  const v = e.target.value;
+  if (!v) return;
+  const [u, p] = v.split('|');
+  const r = await fetch('/api/auth/login', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({username: u, password: p})
+  });
+  if (!r.ok) { toast('切换失败'); return; }
+  const d = await r.json();
+  localStorage.setItem('dsh_token', d.access_token);
+  localStorage.setItem('dsh_user', JSON.stringify(d.user));
+  location.reload();
+};
 const money = n => '¥' + (+n).toLocaleString('zh-CN', {maximumFractionDigits: 2});
 const pill = s => {
   const map = {'待联系':'gray','沟通中':'','已报价':'warn','已签约':'ok','已终止':'bad',

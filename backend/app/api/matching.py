@@ -71,7 +71,11 @@ def overview(db: Session = Depends(get_db)):
         SELECT (SELECT COUNT(*) FROM companies) AS companies,
                (SELECT COUNT(*) FROM resources) AS resources,
                (SELECT COUNT(*) FROM demands)   AS demands,
-               (SELECT COUNT(*) FROM matches)   AS matches
+               (SELECT COUNT(*) FROM matches)   AS matches,
+               (SELECT COUNT(*) FROM company_tags) AS tags,
+               (SELECT COUNT(DISTINCT tag) FROM company_tags) AS tag_kinds,
+               (SELECT COUNT(*) FROM information_schema.tables
+                 WHERE table_schema = DATABASE()) AS tables
     """)).mappings().first()
     return dict(row)
 

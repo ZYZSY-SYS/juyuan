@@ -64,17 +64,22 @@ def _detect_product(text: str) -> str:
 
 
 def _match_companies(db: Session, tags: list[str], limit: int = 3) -> list[dict]:
-    """按标签匹配，越"稀有的标签"权重越高（避免"制造/工业"这种大标签把结果带偏）"""
+    """按标签匹配，越"稀有的标签"权重越高（避免"制造/工业"这种大标签把结果带偏）
+
+    注意：tags 可能来自大模型输出，必须参数化，绝不能拼进 SQL。
+    """
+    if not tags:
+        return []
+    tags = [t for t in tags if isinstance(t, str)][:8]
     if not tags:
         return []
     freq = {r["tag"]: r["c"] for r in db.execute(text(
         "SELECT tag, COUNT(*) AS c FROM company_tags GROUP BY tag")).mappings()}
-    in_list = "(" + ",".join([f"'{t}'" for t in tags]) + ")"
-    rows = db.execute(text(f"""
+    rows = db.execute(text("""
         SELECT c.id, c.name, c.province, c.city, t.tag
         FROM companies c JOIN company_tags t ON t.company_id = c.id
-        WHERE t.tag IN {in_list}
-    """), {}).mappings()
+        WHERE t.tag IN :tags
+    """), {"tags": tuple(tags)}).mappings()
     agg: dict[int, dict] = {}
     for r in rows:
         w = 1.0 / (1.0 + (freq.get(r["tag"], 1) / 10.0))
@@ -179,8 +184,8 @@ def detail(bid: int, user: User = Depends(current_user), db: Session = Depends(g
     items = [dict(r) for r in db.execute(text(
         "SELECT * FROM breakdown_items WHERE breakdown_id=:id ORDER BY seq"), {"id": bid}).mappings()]
     for it in items:
-        ids = [x for x in (it["candidate_ids"] or "").split(",") if x]
+        ids = [int(x) for x in (it["candidate_ids"] or "").split(",") if x.isdigit()]
         it["candidates"] = [dict(r) for r in db.execute(text(
-            f"SELECT id, name, province, city FROM companies WHERE id IN ({','.join(ids)})"
-        ), {}).mappings()] if ids else []
+            "SELECT id, name, province, city FROM companies WHERE id IN :ids"
+        ), {"ids": tuple(ids)}).mappings()] if ids else []
     return {**dict(b), "items": items}

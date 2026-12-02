@@ -109,7 +109,20 @@
   .tl b{display:block;font-size:17.5px}
   .tl span{color:var(--sub);font-size:14px}
 
-  /* 区域 */
+  /* 数字（从接口取） */
+fetch('/api/matching/overview').then(r => r.json()).then(d => {
+  const map = {mCo: d.companies, mTag: d.tag_kinds, mTab: d.tables, sCo: d.companies, sTag: d.tags, sKinds: d.tag_kinds, sRes: d.resources};
+  Object.entries(map).forEach(([id, v]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.dataset.count = v;
+    try { io.observe(el); } catch (e) {}
+    const r = el.getBoundingClientRect();
+    if (r.top < window.innerHeight) countUp(el);
+  });
+}).catch(() => {});
+
+/* 区域 */
   .regions{display:flex;flex-wrap:wrap;gap:10px}
   .chip{border:1px solid var(--line);border-radius:99px;padding:9px 17px;font-size:14px;background:#fff;opacity:0;transform:scale(.95);transition:.45s}
   .chip.in{opacity:1;transform:none}
@@ -182,10 +195,10 @@
       <a class="btn lg" href="#ability">了解平台能力</a>
     </div>
     <div class="metrics">
-      <div class="metric"><b data-count="210">0</b><span>企业样本</span></div>
-      <div class="metric"><b data-count="62">0</b><span>行业标签</span></div>
-      <div class="metric"><b data-count="31">0</b><span>数据表</span></div>
-      <div class="metric"><b data-count="8">0</b><span>业务模块</span></div>
+      <div class="metric"><b data-count="0" id="mCo">0</b><span>企业样本</span></div>
+      <div class="metric"><b data-count="0" id="mTag">0</b><span>行业标签</span></div>
+      <div class="metric"><b data-count="0" id="mTab">0</b><span>数据表</span></div>
+      <div class="metric"><b data-count="8">8</b><span>业务模块</span></div>
     </div>
   </div>
   <div class="scroll-hint">SCROLL ↓</div>
@@ -225,10 +238,10 @@
   <h2 class="big">平台里已经有的数据</h2>
   <p class="lead">企业名称与行业地区取自公开信息；资源、需求、合同与账款为教学演示数据。</p>
   <div class="stats">
-    <div class="stat"><b data-count="210">0</b><span>企业样本</span></div>
-    <div class="stat"><b data-count="923">0</b><span>企业标签关系</span></div>
-    <div class="stat"><b data-count="20">0</b><span>意图词条</span></div>
-    <div class="stat"><b data-count="29">0</b><span>同义词对</span></div>
+    <div class="stat"><b data-count="0" id="sCo">0</b><span>企业样本</span></div>
+    <div class="stat"><b data-count="0" id="sTag">0</b><span>企业标签关系</span></div>
+    <div class="stat"><b data-count="0" id="sKinds">0</b><span>标签种类</span></div>
+    <div class="stat"><b data-count="0" id="sRes">0</b><span>在供资源</span></div>
   </div>
 </div></section>
 
@@ -336,6 +349,19 @@ const io = new IntersectionObserver(es => es.forEach(e => {
   io.unobserve(e.target);
 }), {threshold: .22});
 document.querySelectorAll('[data-count], .tl, .chip').forEach(el => io.observe(el));
+
+/* 数字（从接口取） */
+fetch('/api/matching/overview').then(r => r.json()).then(d => {
+  const map = {mCo: d.companies, mTag: d.tag_kinds, mTab: d.tables, sCo: d.companies, sTag: d.tags, sKinds: d.tag_kinds, sRes: d.resources};
+  Object.entries(map).forEach(([id, v]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.dataset.count = v;
+    try { io.observe(el); } catch (e) {}
+    const r = el.getBoundingClientRect();
+    if (r.top < window.innerHeight) countUp(el);
+  });
+}).catch(() => {});
 
 /* 区域 */
 fetch('/api/companies/facets').then(r => r.json()).then(d => {
