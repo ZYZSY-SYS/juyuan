@@ -70,6 +70,16 @@
   .timeline span{color:var(--sub);font-size:12.5px}
   pre{white-space:pre-wrap;background:#0b1220;color:#e2e8f0;padding:14px;border-radius:10px;font-size:12.5px;line-height:1.75}
   .muted{color:var(--sub);font-size:12.5px}
+  /* 悬停放大：企业信息预览卡 */
+  .hovercard{position:fixed;z-index:80;width:352px;background:#fff;border:1px solid var(--line);
+             border-radius:14px;box-shadow:0 18px 44px rgba(10,16,24,.18);padding:16px 18px;
+             display:none;pointer-events:none;font-size:13px;line-height:1.75;color:var(--ink)}
+  .hovercard.show{display:block}
+  .hovercard h4{margin:0 0 8px;font-size:15.5px;line-height:1.4}
+  .hovercard .kv{display:flex;gap:8px;color:var(--sub)}
+  .hovercard .kv b{color:var(--ink);font-weight:600}
+  .hovercard .tags{margin-top:9px;display:flex;gap:6px;flex-wrap:wrap}
+  .hovercard .hint{margin-top:9px;color:#94a3b8;font-size:11.5px}
   /* 联想下拉 + 弹层 */
   .search-wrap{position:relative;flex:1;min-width:240px}
   .suggest{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 28px rgba(11,18,32,.10);z-index:40;overflow:hidden}
@@ -234,6 +244,8 @@
     </div>
   </main>
 </div>
+
+<div class="hovercard" id="hovercard"></div>
 
 <div class="mask" id="mask"><div class="modal">
   <div class="row" style="justify-content:space-between;align-items:center">
@@ -430,12 +442,13 @@ async function searchCompanies() {
     $('cinfo').innerHTML = info + ` · 你是不是想搜：<a href="#" onclick="quickSearch('${d.did_you_mean}');return false"><b>${d.did_you_mean}</b></a>`;
   }
   $('clist').innerHTML = `<table><thead><tr><th>企业</th><th>主营</th><th>规模</th><th>地区</th><th>相关度</th></tr></thead><tbody>` +
-    d.items.map(c => `<tr onclick="openCompany(${c.id})" style="cursor:pointer">
+    d.items.map(c => `<tr data-cid="${c.id}" onclick="openCompany(${c.id})" style="cursor:pointer">
       <td>${c.name}<div>${(c.tags || []).slice(0, 4).map(t => `<span class="pill">${t}</span>`).join(' ')}</div></td>
       <td class="muted">${c.main_products || '—'}</td>
       <td><span class="pill ${c.scale === '大型' ? 'gray' : 'ok'}">${c.scale || '—'}</span></td>
       <td class="muted">${c.province} · ${c.city}</td>
       <td>${c.score ? `<b>${c.score}</b>` : '—'}</td></tr>`).join('') + '</tbody></table>';
+  bindCompanyHover($('clist'));
 }
 
 /* ---------- 匹配 ---------- */
@@ -453,7 +466,7 @@ window.runMatch = async id => {
   window.__lastDemand = d.demand;
   $('scriptCard').classList.add('hide');
   $('matchOut').innerHTML = `<div class="muted">命中 ${d.count} 条 · ${d.elapsed_ms}ms · 降级=${{'true':'是','false':'否'}[String(d.degraded)]}</div>` +
-    d.matches.map(m => `<div style="border-bottom:1px solid #f1f5f9;padding:10px 0">
+    d.matches.map(m => `<div data-cid="${m.supplier_company_id}" style="border-bottom:1px solid #f1f5f9;padding:10px 0">
       <div class="row" style="justify-content:space-between">
         <b>${m.company}</b><span class="pill">${m.score} 分</span></div>
       <div class="muted">${m.title} · ${m.reason}</div>
@@ -461,6 +474,7 @@ window.runMatch = async id => {
         <button class="btn ghost" onclick="createDeal(${d.demand.id}, ${m.supplier_company_id}, '${m.company}', ${m.resource_id})">发起对接</button>
       </div></div>`).join('') +
     `<div class="row" style="margin-top:12px"><button class="btn" onclick="genScript(${id})">生成对接话术</button></div>`;
+  bindCompanyHover($('matchOut'));
 };
 window.genScript = async demandId => {
   const list = await api('/api/matching/matches?demand_id=' + demandId);
@@ -649,9 +663,10 @@ $('bgo').onclick = async () => {
       <td>${it.item}<div class="muted">${it.spec || ''}</div></td>
       <td>${(it.tags || []).map(t => `<span class="pill gray">${t}</span>`).join(' ')}</td>
       <td>${it.candidates.length
-        ? it.candidates.map(c => `<a href="#" onclick="openCompany(${c.id});return false">${c.name}</a>`).join('<br>')
+        ? it.candidates.map(c => `<a href="#" data-cid="${c.id}" onclick="openCompany(${c.id});return false">${c.name}</a>`).join('<br>')
         : '<span class="pill bad">待补充</span>'}</td></tr>`).join('') +
     '</tbody></table>';
+  bindCompanyHover($('bResult'));
   await viewBreakdown();
 };
 
@@ -662,8 +677,9 @@ window.openBreakdown = async id => {
     <table><thead><tr><th>#</th><th>环节</th><th>需求</th><th>可对接企业</th></tr></thead><tbody>` +
     d.items.map(it => `<tr><td>${it.seq}</td><td><b>${it.link}</b></td><td>${it.item_name}</td>
       <td>${it.candidates.length
-        ? it.candidates.map(c => `<a href="#" onclick="openCompany(${c.id});return false">${c.name}</a>`).join('<br>')
+        ? it.candidates.map(c => `<a href="#" data-cid="${c.id}" onclick="openCompany(${c.id});return false">${c.name}</a>`).join('<br>')
         : '<span class="pill bad">待补充</span>'}</td></tr>`).join('') + '</tbody></table>';
+  bindCompanyHover($('bBody'));
 };
 
 /* ---------- 团队与权限 ---------- */
@@ -753,15 +769,74 @@ window.delMember = async uid => {
   } catch (e) { toast('停用失败：' + e.message); }
 };
 
+/* ---------- 悬停放大：企业信息预览 ---------- */
+const _coCache = new Map();
+async function _coData(id) {
+  if (_coCache.has(id)) return _coCache.get(id);
+  const d = await api('/api/companies/' + id);
+  _coCache.set(id, d);
+  return d;
+}
+function _posHoverCard(ev) {
+  const card = $('hovercard');
+  const pad = 16;
+  let x = ev.clientX + 18;
+  let y = ev.clientY + 16;
+  const w = card.offsetWidth || 352, h = card.offsetHeight || 240;
+  if (x + w + pad > window.innerWidth) x = ev.clientX - w - 18;
+  if (y + h + pad > window.innerHeight) y = window.innerHeight - h - pad;
+  card.style.left = Math.max(pad, x) + 'px';
+  card.style.top = Math.max(pad, y) + 'px';
+}
+function bindCompanyHover(root) {
+  if (!root) return;
+  root.querySelectorAll('[data-cid]').forEach(el => {
+    el.addEventListener('mouseenter', async ev => {
+      const id = +el.dataset.cid;
+      const card = $('hovercard');
+      card.innerHTML = '<span class="muted">加载中…</span>';
+      card.classList.add('show');
+      _posHoverCard(ev);
+      try {
+        const c = await _coData(id);
+        const tags = (c.tags || []).slice(0, 8).map(t => `<span class="pill gray">${t}</span>`).join(' ');
+        const kv = [
+          ['行业', c.industry || '—'],
+          ['规模', `${c.scale || '—'}${c.employees ? ' · ' + c.employees + ' 人' : ''}`],
+          ['成立', c.founded_year ? c.founded_year + ' 年' : '—'],
+          ['注册资本', c.reg_capital ? c.reg_capital + ' 万' : '—'],
+          ['地区', `${c.province || ''} ${c.city || ''}`.trim() || '—'],
+          ['主营', c.main_products || '—'],
+          ['认证', c.certifications || '—'],
+          ['联系方式', c.contact_phone || (c.claimed ? '未公开' : '待企业认领')],
+        ];
+        card.innerHTML = `<h4>${c.name}</h4>` +
+          kv.map(([k, v]) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`).join('') +
+          (tags ? `<div class="tags">${tags}</div>` : '') +
+          `<div class="hint">来源：${c.source_name || c.data_source || '公开信息'} · 点击可打开完整详情</div>`;
+        _posHoverCard(ev);
+      } catch (e) {
+        card.innerHTML = '<span class="muted">加载失败</span>';
+      }
+    });
+    el.addEventListener('mousemove', ev => {
+      if ($('hovercard').classList.contains('show')) _posHoverCard(ev);
+    });
+    el.addEventListener('mouseleave', () => $('hovercard').classList.remove('show'));
+  });
+}
+
 /* ---------- 路由 ---------- */
 const titles = {dashboard:'概览', inbox:'对接消息', companies:'企业库', matching:'智能匹配', breakdown:'需求拆解', deals:'业务合同', finance:'财务台账', team:'团队与权限'};
 const renderers = {dashboard: viewDashboard, inbox: viewInbox, companies: searchCompanies,
                    matching: viewMatching, breakdown: viewBreakdown, deals: viewContracts, finance: viewFinance, team: viewTeam};
-async function gotoView(v) {
+async function gotoView(v, remember = true) {
+  if (!renderers[v]) v = 'dashboard';
   document.querySelectorAll('#menu button').forEach(x => x.classList.toggle('active', x.dataset.view === v));
   ['dashboard','inbox','companies','matching','breakdown','deals','finance','team']
     .forEach(k => $('v-' + k).classList.toggle('hide', k !== v));
   $('title').textContent = titles[v];
+  if (remember) { try { localStorage.setItem('app_view', v); } catch (e) {} }
   await renderers[v]();
 }
 $('mClose').onclick = () => $('mask').classList.remove('show');
@@ -771,7 +846,9 @@ document.querySelectorAll('#menu button[data-view]').forEach(b => {
 });
 $('csearch').onclick = searchCompanies;
 initCompanies();
-viewDashboard();
+/* 回到上次停留的页面（切换账号后也不会跳回概览） */
+const lastView = (() => { try { return localStorage.getItem('app_view') || 'dashboard'; } catch (e) { return 'dashboard'; } })();
+gotoView(lastView, false);
 </script>
 </body>
 </html>
