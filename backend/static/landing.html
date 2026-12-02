@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>资源撮合平台 · 企业资源与需求对接</title>
+<style>
+  :root{
+    --ink:#0f172a; --sub:#5b6b82; --line:#e5eaf1; --pri:#1d4ed8; --pri2:#3b82f6;
+    --bg:#ffffff; --soft:#f6f8fb; --ok:#16a34a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font:15px/1.7 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+  /* 顶部工具条 */
+  .topbar{border-bottom:1px solid var(--line);background:var(--soft);font-size:12.5px;color:var(--sub)}
+  .topbar .wrap{display:flex;align-items:center;justify-content:space-between;height:38px}
+  .topbar a{margin-right:18px}
+  .topbar a:hover{color:var(--pri)}
+
+  /* 主导航 */
+  header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  header .wrap{display:flex;align-items:center;height:66px;gap:28px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:.3px}
+  .logo i{display:inline-block;width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--pri),#60a5fa)}
+  nav{display:flex;gap:22px;font-size:14.5px;color:#334155}
+  nav a{padding:6px 0;border-bottom:2px solid transparent}
+  nav a:hover{color:var(--pri);border-color:var(--pri)}
+  .nav-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .btn{border:1px solid var(--pri);color:var(--pri);background:#fff;padding:8px 16px;border-radius:8px;cursor:pointer;font:inherit}
+  .btn:hover{background:#eff6ff}
+  .btn.primary{background:var(--pri);color:#fff;border-color:var(--pri)}
+  .btn.primary:hover{background:#1a43bd}
+  .btn.lg{padding:12px 26px;font-size:15.5px;border-radius:10px}
+
+  /* Hero */
+  .hero{padding:74px 0 60px;background:
+      radial-gradient(1000px 420px at 78% -10%,#e0ecff 0%,transparent 60%),
+      radial-gradient(720px 320px at 8% 8%,#eef4ff 0%,transparent 55%),#fff;
+      border-bottom:1px solid var(--line)}
+  .hero h1{margin:0 0 16px;font-size:44px;line-height:1.25;letter-spacing:-.5px}
+  .hero h1 em{font-style:normal;color:var(--pri)}
+  .hero p.lead{margin:0 0 26px;max-width:640px;color:var(--sub);font-size:16.5px}
+  .hero .actions{display:flex;gap:12px;flex-wrap:wrap}
+  .kpis{display:flex;gap:38px;margin-top:44px;flex-wrap:wrap}
+  .kpi b{display:block;font-size:30px;line-height:1.1}
+  .kpi span{color:var(--sub);font-size:13px}
+
+  /* 能力 */
+  section{padding:58px 0}
+  .sec-title{font-size:13px;letter-spacing:2px;color:var(--pri);font-weight:700;margin:0 0 10px}
+  .sec-h2{font-size:30px;margin:0 0 12px;letter-spacing:-.3px}
+  .sec-sub{color:var(--sub);margin:0 0 34px;max-width:720px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:900px){.grid3{grid-template-columns:1fr}.hero h1{font-size:32px}}
+  .card{border:1px solid var(--line);border-radius:14px;padding:24px;background:#fff;transition:.18s}
+  .card:hover{box-shadow:0 12px 30px rgba(15,23,42,.07);transform:translateY(-2px)}
+  .card .num{font-size:12px;font-weight:700;color:var(--pri);letter-spacing:1px}
+  .card h3{margin:8px 0 8px;font-size:18px}
+  .card p{margin:0;color:var(--sub);font-size:14px}
+  .card ul{margin:12px 0 0;padding-left:18px;color:var(--sub);font-size:13.5px}
+
+  /* 搜索 */
+  .searchbox{background:var(--soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+  .filters input,.filters select{font:inherit;padding:11px 14px;border:1px solid #d6dfeb;border-radius:10px;background:#fff;min-width:180px}
+  .filters input{flex:1;min-width:260px}
+  .result-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;color:var(--sub);font-size:13.5px}
+  .grid-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  @media(max-width:1100px){.grid-cards{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:820px){.grid-cards{grid-template-columns:repeat(2,1fr)}}
+  .co{border:1px solid var(--line);border-radius:12px;padding:16px;background:#fff}
+  .co b{display:block;font-size:14.5px;line-height:1.45;margin-bottom:8px}
+  .co .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{font-size:11.5px;padding:2px 8px;border-radius:99px;background:#eff6ff;color:var(--pri)}
+  .tag.gray{background:#f1f5f9;color:#475569}
+  .pager{display:flex;justify-content:center;gap:8px;margin-top:26px;align-items:center}
+  .pager button{padding:8px 14px}
+
+  /* 页脚 */
+  footer{border-top:1px solid var(--line);padding:40px 0 30px;color:var(--sub);font-size:13px;background:var(--soft)}
+  footer .cols{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:24px;margin-bottom:24px}
+  footer h4{color:var(--ink);font-size:13.5px;margin:0 0 10px}
+  footer a{display:block;margin:6px 0}
+  .copy{border-top:1px solid var(--line);padding-top:16px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+
+  /* 登录弹层 */
+  .mask{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:50}
+  .mask.show{display:flex}
+  .modal{background:#fff;border-radius:14px;padding:26px;width:380px;max-width:92vw}
+  .modal h3{margin:0 0 4px}
+  .modal p.sub{margin:0 0 18px;color:var(--sub);font-size:13px}
+  .modal label{display:block;font-size:12.5px;color:var(--sub);margin:12px 0 6px}
+  .modal input{width:100%;padding:11px 12px;border:1px solid #d6dfeb;border-radius:9px;font:inherit}
+  .modal .row{display:flex;gap:10px;margin-top:18px}
+  .modal .row .btn{flex:1}
+  .err{color:#dc2626;font-size:12.5px;margin-top:10px;min-height:16px}
+</style>
+</head>
+<body>
+
+<!-- 顶部工具条 -->
+<div class="topbar"><div class="wrap">
+  <div><a href="#about">关于我们</a><a href="#company">企业库</a><a href="/matching">供需匹配</a><a href="#help">帮助中心</a></div>
+  <div>中文 · 简体</div>
+</div></div>
+
+<!-- 主导航 -->
+<header><div class="wrap">
+  <div class="logo"><i></i>聚源 · 企业资源撮合平台</div>
+  <nav>
+    <a href="#about">平台能力</a>
+    <a href="#company">企业库</a>
+    <a href="/matching">智能匹配</a>
+    <a href="#help">数据服务</a>
+  </nav>
+  <div class="nav-right">
+    <button class="btn" id="loginBtn">登录</button>
+    <a class="btn primary" href="#company">开始检索</a>
+  </div>
+</div></header>
+
+<!-- Hero -->
+<div class="hero"><div class="wrap">
+  <h1>把企业的<em>资源</em>与<em>需求</em><br>连成一张可检索的网</h1>
+  <p class="lead">我们帮企业做三件事：把散落的资源整合成资产、把模糊的需求写成清单、再用算法把供需双方匹配到一起。数据库内已收录 <b id="kpiCo">200+</b> 家真实企业作为检索样本。</p>
+  <div class="actions">
+    <a class="btn primary lg" href="/matching">进入智能匹配</a>
+    <a class="btn lg" href="#company">浏览企业库</a>
+  </div>
+  <div class="kpis" id="kpis">
+    <div class="kpi"><b id="k1">—</b><span>企业样本</span></div>
+    <div class="kpi"><b id="k2">—</b><span>在供资源</span></div>
+    <div class="kpi"><b id="k3">—</b><span>采购需求</span></div>
+    <div class="kpi"><b id="k4">—</b><span>累计撮合</span></div>
+  </div>
+</div></div>
+
+<!-- 能力 -->
+<section id="about"><div class="wrap">
+  <p class="sec-title">WHAT WE DO</p>
+  <h2 class="sec-h2">我们能提供什么</h2>
+  <p class="sec-sub">不是又一个黄页。我们把"资源"变成结构化的数据，再让算法替你找对家。</p>
+  <div class="grid3">
+    <div class="card"><div class="num">01</div><h3>资源整合与维护</h3>
+      <p>把企业散在微信、Excel、名片里的资源，收成一张可检索的台账。</p>
+      <ul><li>产能、渠道、资质、技术四类资源建模</li><li>有效期与维护提醒，避免"僵尸资源"</li><li>按行业 / 地区 / 能力三维查看</li></ul></div>
+    <div class="card"><div class="num">02</div><h3>需求梳理与匹配</h3>
+      <p>把一句话需求拆成可匹配的字段，再由评分引擎排出候选方。</p>
+      <ul><li>品类、区域、产能、时效、语义五维打分</li><li>每条匹配都给理由，可解释</li><li>一键生成对接话术</li></ul></div>
+    <div class="card"><div class="num">03</div><h3>数据服务</h3>
+      <p>企业画像、区域产业分布、供需热度，用于选品与拓客决策。</p>
+      <ul><li>企业库检索（行业 × 地区）</li><li>失败可降级的 AI 能力</li><li>全流程留痕，可追溯到人</li></ul></div>
+  </div>
+</div></section>
+
+<!-- 搜索 -->
+<div class="searchbox" id="company"><div class="wrap" style="padding-top:52px;padding-bottom:52px">
+  <p class="sec-title">ENTERPRISE LIBRARY</p>
+  <h2 class="sec-h2">企业库：按行业与地区检索</h2>
+  <p class="sec-sub">收录科技互联网、电商零售、外贸跨境、汽车新能源、电池储能、物流供应链、材料化工、消费电子、制造工业九大行业 200+ 家企业。</p>
+
+  <div class="filters">
+    <input id="q" placeholder="输入企业名称、简称或城市，如：宁德、比亚迪、锂电">
+    <select id="industry"><option value="">全部行业</option></select>
+    <select id="province"><option value="">全部地区</option></select>
+    <button class="btn primary" id="searchBtn">搜索</button>
+    <button class="btn" id="resetBtn">重置</button>
+  </div>
+
+  <div class="result-head">
+    <span id="resultInfo">加载中…</span>
+    <span id="pageInfo"></span>
+  </div>
+  <div class="grid-cards" id="list"></div>
+  <div class="pager">
+    <button class="btn" id="prev">上一页</button>
+    <span id="pagerLabel" class="tag gray">1 / 1</span>
+    <button class="btn" id="next">下一页</button>
+  </div>
+</div></div>
+
+<!-- 页脚 -->
+<footer id="help"><div class="wrap">
+  <div class="cols">
+    <div>
+      <div class="logo" style="margin-bottom:10px"><i></i>聚源 · 企业资源撮合平台</div>
+      <p style="margin:0;max-width:320px">课程实践项目：用 AI 辅助完成企业资源整合、需求匹配与数据服务。演示数据中的联系方式为虚构，仅用于教学。</p>
+    </div>
+    <div><h4>平台</h4><a href="#about">平台能力</a><a href="#company">企业库</a><a href="/matching">智能匹配</a></div>
+    <div><h4>数据</h4><a href="#company">行业分布</a><a href="#company">地区分布</a><a href="/docs">接口文档</a></div>
+    <div><h4>关于</h4><a href="#help">使用说明</a><a href="#help">数据来源</a><a href="/docs">开放接口</a></div>
+  </div>
+  <div class="copy"><span>© 2026 聚源平台 · 广东白云学院《基于Python的AI实践》课程项目</span><span>演示环境 · 数据仅供参考</span></div>
+</div></footer>
+
+<!-- 登录 -->
+<div class="mask" id="mask"><div class="modal">
+  <h3>登录</h3>
+  <p class="sub">登录后可进入智能匹配、查看企业与资源明细</p>
+  <label>账号</label>
+  <input id="u" value="admin" autocomplete="username">
+  <label>密码</label>
+  <input id="p" type="password" value="Admin@123" autocomplete="current-password">
+  <div class="err" id="err"></div>
+  <div class="row">
+    <button class="btn" id="cancelBtn">取消</button>
+    <button class="btn primary" id="okBtn">登录</button>
+  </div>
+</div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let page = 1, size = 24, totalPages = 1, token = localStorage.getItem('dsh_token') || null;
+
+async function loadFacets(){
+  const r = await fetch('/api/companies/facets');
+  const d = await r.json();
+  $('industry').innerHTML = '<option value="">全部行业</option>' +
+    d.industries.map(x => `<option value="${x.name}">${x.name}（${x.count}）</option>`).join('');
+  $('province').innerHTML = '<option value="">全部地区</option>' +
+    d.provinces.map(x => `<option value="${x.name}">${x.name}（${x.count}）</option>`).join('');
+  $('kpiCo').textContent = d.total;
+}
+
+async function loadKpi(){
+  const r = await fetch('/api/matching/overview');
+  const d = await r.json();
+  $('k1').textContent = d.companies;
+  $('k2').textContent = d.resources;
+  $('k3').textContent = d.demands;
+  $('k4').textContent = d.matches;
+}
+
+async function loadList(){
+  const p = new URLSearchParams({page, size});
+  if ($('q').value.trim()) p.set('q', $('q').value.trim());
+  if ($('industry').value) p.set('industry', $('industry').value);
+  if ($('province').value) p.set('province', $('province').value);
+  $('resultInfo').textContent = '检索中…';
+  const r = await fetch('/api/companies?' + p);
+  const d = await r.json();
+  totalPages = Math.max(1, d.pages);
+  $('resultInfo').textContent = `共 ${d.total} 家企业`;
+  $('pagerLabel').textContent = `${d.page} / ${totalPages}`;
+  $('pageInfo').textContent = d.total ? `第 ${(d.page-1)*d.size+1}–${Math.min(d.page*d.size, d.total)} 条` : '';
+  $('list').innerHTML = d.items.length ? d.items.map(c => `
+    <div class="co">
+      <b>${c.name}</b>
+      <div class="tags">
+        <span class="tag">${c.industry || '未分类'}</span>
+        <span class="tag gray">${c.province || '—'} · ${c.city || '—'}</span>
+      </div>
+    </div>`).join('') : '<p style="color:#64748b">没有匹配的企业，换个关键词试试。</p>';
+}
+
+$('searchBtn').onclick = () => { page = 1; loadList(); };
+$('resetBtn').onclick = () => { $('q').value=''; $('industry').value=''; $('province').value=''; page=1; loadList(); };
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') { page = 1; loadList(); } });
+$('industry').onchange = () => { page = 1; loadList(); };
+$('province').onchange = () => { page = 1; loadList(); };
+$('prev').onclick = () => { if (page > 1) { page--; loadList(); } };
+$('next').onclick = () => { if (page < totalPages) { page++; loadList(); } };
+
+$('loginBtn').onclick = () => $('mask').classList.add('show');
+$('cancelBtn').onclick = () => $('mask').classList.remove('show');
+$('mask').onclick = e => { if (e.target === $('mask')) $('mask').classList.remove('show'); };
+
+$('okBtn').onclick = async () => {
+  $('err').textContent = '';
+  const r = await fetch('/api/auth/login', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({username: $('u').value.trim(), password: $('p').value})
+  });
+  if (!r.ok) { $('err').textContent = '账号或密码错误（试试 admin / Admin@123）'; return; }
+  const d = await r.json();
+  localStorage.setItem('dsh_token', d.access_token);
+  localStorage.setItem('dsh_user', JSON.stringify(d.user));
+  location.href = '/matching';
+};
+
+loadFacets(); loadKpi(); loadList();
+</script>
+</body>
+</html>
