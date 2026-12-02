@@ -199,8 +199,9 @@ def search(q: str | None = None,
         syn.setdefault(r["word"], []).append(r["synonym"])
 
     companies = [dict(r) for r in db.execute(text(
-        "SELECT id, name, short_name, province, city, scale, pinyin, pinyin_abbr, "
-        "main_products, employees, certifications, export_markets, data_source "
+        "SELECT id, name, short_name, industry, province, city, scale, pinyin, pinyin_abbr, "
+        "main_products, employees, certifications, export_markets, data_source, "
+        "credit_code, legal_person, founded_year, reg_capital "
         "FROM companies")).mappings()]
     tag_map: dict[int, list[str]] = {}
     for r in db.execute(text("SELECT company_id, tag FROM company_tags")).mappings():

@@ -535,6 +535,9 @@ window.openCompany = async id => {
       <tr><td class="muted">地区</td><td>${c.province || '—'} · ${c.city || '—'}</td></tr>
       <tr><td class="muted">规模</td><td>${c.scale || '—'}${c.employees ? ' · ' + c.employees + ' 人' : ''}</td></tr>
       <tr><td class="muted">成立 / 注册资本</td><td>${c.founded_year || '—'} 年${c.reg_capital ? ' · ' + c.reg_capital + ' 万' : ''}</td></tr>
+      <tr><td class="muted">信用代码</td><td>${c.credit_code || '—'}</td></tr>
+      <tr><td class="muted">法定代表人</td><td>${c.legal_person || '—'}</td></tr>
+      <tr><td class="muted">注册地址</td><td>${c.address || '—'}</td></tr>
       <tr><td class="muted">主营</td><td>${c.main_products || '—'}</td></tr>
       <tr><td class="muted">认证</td><td>${c.certifications || '—'}</td></tr>
       <tr><td class="muted">市场</td><td>${c.export_markets || '—'}</td></tr>
