@@ -1,0 +1,27 @@
+-- 需求拆解
+SET NAMES utf8mb4;
+CREATE TABLE IF NOT EXISTS breakdowns (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  input_text VARCHAR(200) NOT NULL,
+  product VARCHAR(50) NULL,
+  item_count INT NOT NULL DEFAULT 0,
+  matched_count INT NOT NULL DEFAULT 0,
+  degraded TINYINT NOT NULL DEFAULT 0,
+  provider VARCHAR(30) NULL,
+  created_by INT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS breakdown_items (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  breakdown_id INT NOT NULL,
+  seq INT NOT NULL,
+  link VARCHAR(50) NOT NULL,
+  item_name VARCHAR(80) NOT NULL,
+  spec VARCHAR(200) NULL,
+  required_tags VARCHAR(100) NULL,
+  matched INT NOT NULL DEFAULT 0,
+  candidate_ids VARCHAR(200) NULL,
+  note VARCHAR(200) NULL,
+  KEY idx_bi_bd (breakdown_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

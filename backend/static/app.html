@@ -81,6 +81,7 @@
       <button data-view="inbox"><span class="dot"></span>对接消息</button>
       <button data-view="companies"><span class="dot"></span>企业库</button>
       <button data-view="matching"><span class="dot"></span>智能匹配</button>
+      <button data-view="breakdown"><span class="dot"></span>需求拆解</button>
       <button data-view="deals"><span class="dot"></span>业务合同</button>
       <button data-view="finance"><span class="dot"></span>财务台账</button>
     </div>
@@ -148,9 +149,22 @@
       <div class="card hide" id="scriptCard"><h3>对接话术</h3><pre id="scriptBox"></pre></div>
     </div>
 
+    <!-- 需求拆解 -->
+    <div id="v-breakdown" class="hide">
+      <div class="card">
+        <h3>一句话生成采购清单</h3>
+        <div class="row">
+          <input id="bq" value="我要做一款充电宝，月产 10 万台" style="flex:1;min-width:300px">
+          <button class="btn" id="bgo">AI 拆解</button>
+        </div>
+        <p class="muted" style="margin:8px 0 0">支持：充电宝 / 电动车 / 光伏；其他产品按通用模板拆解。无 API Key 时用规则模板（降级），有 Key 自动走大模型。</p>
+      </div>
+      <div class="card hide" id="bResult"><h3>拆解结果</h3><div id="bBody"></div></div>
+      <div class="card"><h3>历史拆解</h3><div id="bHistory" class="muted">加载中…</div></div>
+    </div>
+
     <!-- 业务 -->
-    <div id="v-deals" class="hide">
-      <div class="card"><h3>合同</h3><div id="ctList"></div></div>
+    <div id="v-deals" class="hide">      <div class="card"><h3>合同</h3><div id="ctList"></div></div>
     </div>
 
     <!-- 财务 -->
@@ -462,13 +476,63 @@ window.aiProfile = async id => {
   </div>`;
 };
 
+/* ---------- 需求拆解 ---------- */
+async function viewBreakdown() {
+  const d = await api('/api/breakdowns');
+  $('bHistory').classList.remove('muted');
+  $('bHistory').innerHTML = d.length ? `<table><thead><tr><th>输入</th><th>产品</th><th>环节</th><th>已匹配</th><th>方式</th><th>时间</th></tr></thead><tbody>` +
+    d.map(x => `<tr onclick="openBreakdown(${x.id})" style="cursor:pointer">
+      <td>${x.input_text}</td><td>${x.product}</td><td>${x.item_count}</td>
+      <td>${x.matched_count}</td>
+      <td><span class="pill ${x.degraded ? 'warn' : 'ok'}">${x.degraded ? '规则模板' : '大模型'}</span></td>
+      <td class="muted">${x.created_at.replace('T', ' ').slice(0, 16)}</td></tr>`).join('') + '</tbody></table>'
+    : '<p class="muted">还没有拆解记录，上面输入一句试试</p>';
+}
+
+$('bgo').onclick = async () => {
+  const text = $('bq').value.trim();
+  if (text.length < 2) return alert('请描述一下你要做什么');
+  $('bResult').classList.remove('hide');
+  $('bBody').innerHTML = '<p class="muted">拆解中…</p>';
+  const d = await api('/api/breakdown', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({text})
+  });
+  $('bBody').innerHTML = `<div class="muted" style="margin-bottom:10px">
+      产品：<b>${d.product}</b> · 共 <b>${d.item_count}</b> 个环节 ·
+      已匹配 <b>${d.matched_count}</b> 个 · 
+      <span class="pill ${d.degraded ? 'warn' : 'ok'}">${d.degraded ? '规则模板（降级）' : '大模型拆解'}</span></div>
+    <table><thead><tr><th>#</th><th>环节</th><th>需求</th><th>所需标签</th><th>可对接企业</th></tr></thead><tbody>` +
+    d.items.map(it => `<tr>
+      <td>${it.seq}</td>
+      <td><b>${it.link}</b></td>
+      <td>${it.item}<div class="muted">${it.spec || ''}</div></td>
+      <td>${(it.tags || []).map(t => `<span class="pill gray">${t}</span>`).join(' ')}</td>
+      <td>${it.candidates.length
+        ? it.candidates.map(c => `<a href="#" onclick="openCompany(${c.id});return false">${c.name}</a>`).join('<br>')
+        : '<span class="pill bad">待补充</span>'}</td></tr>`).join('') +
+    '</tbody></table>';
+  await viewBreakdown();
+};
+
+window.openBreakdown = async id => {
+  const d = await api('/api/breakdowns/' + id);
+  $('bResult').classList.remove('hide');
+  $('bBody').innerHTML = `<div class="muted" style="margin-bottom:10px">历史记录 #${d.id} · ${d.input_text}</div>
+    <table><thead><tr><th>#</th><th>环节</th><th>需求</th><th>可对接企业</th></tr></thead><tbody>` +
+    d.items.map(it => `<tr><td>${it.seq}</td><td><b>${it.link}</b></td><td>${it.item_name}</td>
+      <td>${it.candidates.length
+        ? it.candidates.map(c => `<a href="#" onclick="openCompany(${c.id});return false">${c.name}</a>`).join('<br>')
+        : '<span class="pill bad">待补充</span>'}</td></tr>`).join('') + '</tbody></table>';
+};
+
 /* ---------- 路由 ---------- */
-const titles = {dashboard:'概览', inbox:'对接消息', companies:'企业库', matching:'智能匹配', deals:'业务合同', finance:'财务台账'};
+const titles = {dashboard:'概览', inbox:'对接消息', companies:'企业库', matching:'智能匹配', breakdown:'需求拆解', deals:'业务合同', finance:'财务台账'};
 const renderers = {dashboard: viewDashboard, inbox: viewInbox, companies: searchCompanies,
-                   matching: viewMatching, deals: viewContracts, finance: viewFinance};
+                   matching: viewMatching, breakdown: viewBreakdown, deals: viewContracts, finance: viewFinance};
 async function gotoView(v) {
   document.querySelectorAll('#menu button').forEach(x => x.classList.toggle('active', x.dataset.view === v));
-  ['dashboard','inbox','companies','matching','deals','finance']
+  ['dashboard','inbox','companies','matching','breakdown','deals','finance']
     .forEach(k => $('v-' + k).classList.toggle('hide', k !== v));
   $('title').textContent = titles[v];
   await renderers[v]();
