@@ -25,7 +25,10 @@
         display:flex;flex-direction:column;border-right:1px solid var(--line)}
   .brand{display:flex;align-items:center;gap:9px;color:var(--ink);font-weight:700;font-size:15px;padding:6px 10px 18px}
   .brand i{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--pri),var(--pri2));display:inline-block}
-  .menu{display:flex;flex-direction:column;gap:2px;overflow:auto}
+  .menu{display:flex;flex-direction:column;gap:2px;overflow:auto;scrollbar-width:thin;scrollbar-color:#dcdfe6 transparent}
+  .menu::-webkit-scrollbar{width:6px}
+  .menu::-webkit-scrollbar-thumb{background:#dcdfe6;border-radius:3px}
+  .menu::-webkit-scrollbar-track{background:transparent}
   .menu button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:transparent;border:0;
                color:#3b4252;padding:9px 12px;border-radius:8px;font:inherit;cursor:pointer;transition:.15s;position:relative}
   .menu button:hover{background:#f4f6fa;color:var(--pri)}
@@ -165,6 +168,36 @@
   .dlg-check input{width:auto;margin:0}
   .dlg-checks{max-height:220px;overflow:auto}
   .dlg-f{padding:12px 22px 20px;display:flex;justify-content:flex-end;gap:10px}
+  /* 千牛式磁贴 */
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px;margin-bottom:14px}
+  .tile{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px 14px;
+        cursor:pointer;transition:.18s;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .tile:hover{transform:translateY(-2px);border-color:#c9ddff;box-shadow:0 6px 18px rgba(22,119,255,.10)}
+  .tile .ic{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;background:#eef4ff;color:var(--pri)}
+  .tile .ic svg{width:18px;height:18px}
+  .tile b{display:block;font-size:22px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+  .tile .lb{color:var(--sub);font-size:12.5px;margin-top:2px}
+  .tile .tag{position:absolute;right:12px;top:12px;font-size:11px;padding:1px 7px;border-radius:4px;background:#fff1f0;color:#cf1322}
+  .tile.ghost{background:linear-gradient(135deg,#f7faff,#eef4ff);border-style:dashed}
+  .tile.ghost:hover{border-color:var(--pri)}
+
+  /* 空状态 */
+  .empty{text-align:center;padding:40px 20px;color:var(--sub)}
+  .empty svg{width:76px;height:76px;opacity:.9;margin-bottom:10px}
+  .empty b{display:block;color:var(--ink);font-size:14.5px;font-weight:600;margin-bottom:6px}
+  .empty p{margin:0 0 14px;font-size:13px;line-height:1.7}
+  .empty .btn{font-size:13px}
+
+  /* 骨架屏 */
+  .skel{background:linear-gradient(90deg,#eef1f5 25%,#f6f8fb 37%,#eef1f5 63%);
+        background-size:400% 100%;animation:sk 1.2s ease-in-out infinite;border-radius:6px}
+  @keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+  .skel-line{height:12px;margin:9px 0}
+  .skel-row{display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid #f2f4f7}
+  .skel-rows .skel-row:last-child{border-bottom:0}
+  .skel-badge{width:56px;height:20px;border-radius:4px;flex:0 0 auto}
+  .skel-tile{height:104px;border-radius:var(--radius)}
+
 </style>
 </head>
 <body>
@@ -669,24 +702,60 @@ const pill = s => {
 
 /* ---------- 概览 ---------- */
 async function viewDashboard() {
-  const [deals, fin, contracts] = await Promise.all([
-    api('/api/deals'), api('/api/finance/summary'), api('/api/contracts')]);
+  // 骨架屏：先占位再填数据
+  $('kpis').innerHTML = Array.from({length: 6}, () =>
+    '<div class="tile skel-tile"><div class="skel skel-line" style="width:34px;height:34px;border-radius:9px"></div>' +
+    '<div class="skel skel-line" style="width:60%;height:20px;margin-top:14px"></div>' +
+    '<div class="skel skel-line" style="width:40%"></div></div>').join('');
+  $('todo').innerHTML = skeletonRows(3, 4);
+  $('finBrief').innerHTML = skeletonRows(2, 4);
+
+  const [deals, fin, contracts, postStat, compFacets] = await Promise.all([
+    api('/api/deals'), api('/api/finance/summary'), api('/api/contracts'),
+    api('/api/posts?limit=1').catch(() => ({total: 0})),
+    api('/api/companies/facets').catch(() => ({total: 0}))]);
+
   const byStatus = {};
   deals.forEach(d => byStatus[d.status] = (byStatus[d.status] || 0) + 1);
-  $('kpis').innerHTML = [
-    ['对接进行中', deals.filter(d => !['已签约','已终止'].includes(d.status)).length, '条'],
-    ['已签约', byStatus['已签约'] || 0, '条'],
-    ['合同', contracts.length, '份'],
-    ['应收未收', money(fin.outstanding), ''],
-  ].map(([k, v]) => `<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join('');
-
+  const active = deals.filter(d => !['已签约', '已终止'].includes(d.status)).length;
   const todo = deals.filter(d => d.next_at && d.days_left !== null && d.days_left <= 7)
                     .sort((a, b) => a.days_left - b.days_left);
+  const overdue = fin.overdue_count || 0;
+
+  // 千牛式磁贴：业务入口 + 数字
+  const tiles = [
+    { n: active, label: '进行中的对接', v: 'inbox', icon: _ICONS.inbox },
+    { n: byStatus['已签约'] || 0, label: '已签约', v: 'deals', icon: _ICONS.deals },
+    { n: contracts.length, label: '合同', v: 'deals', icon: _ICONS.deals },
+    { n: money(fin.outstanding), label: '未收金额', v: 'finance', icon: _ICONS.finance },
+    { n: fin.overdue_count || 0, label: '逾期笔数', v: 'finance', icon: _ICONS.alert || _ICONS.finance, alert: overdue > 0 },
+    { n: postStat.total || 0, label: '需求墙信息', v: null, nav: '/wall', icon: _ICONS.wall },
+    { n: compFacets.total || 0, label: '企业库', v: 'companies', icon: _ICONS.companies },
+  ];
+  $('kpis').innerHTML = tiles.map(t => `
+    <div class="tile" onclick="${t.nav ? `location.href='${t.nav}'` : `gotoView('${t.v}')`}">
+      ${t.alert ? `<span class="tag">待处理</span>` : ''}
+      <div class="ic">${_svg(t.icon)}</div>
+      <b>${t.n}</b>
+      <div class="lb">${t.label}</div>
+    </div>`).join('') + `
+    <div class="tile ghost" onclick="gotoView('breakdown')">
+      <div class="ic">${_svg(_ICONS.breakdown)}</div>
+      <b style="font-size:16px">拆解需求</b>
+      <div class="lb">一句话生成采购清单</div>
+    </div>
+    <div class="tile ghost" onclick="gotoView('publish')">
+      <div class="ic">${_svg(_ICONS.publish)}</div>
+      <b style="font-size:16px">批量发布</b>
+      <div class="lb">AI 拆分 / 表格导入</div>
+    </div>`;
+
   $('todo').innerHTML = todo.length ? `<table><thead><tr><th>对接</th><th>下一步</th><th>期限</th></tr></thead><tbody>` +
     todo.map(d => `<tr><td>${d.title}<div class="muted">${d.buyer_name} → ${d.supplier_name}</div></td>
       <td>${d.next_action || '—'}</td>
       <td>${d.days_left <= 0 ? '<span class="pill bad">已逾期</span>' : `<span class="pill warn">${d.days_left} 天</span>`}</td></tr>`).join('') +
-    '</tbody></table>' : '<p class="muted">暂无 7 天内到期的待办</p>';
+    '</tbody></table>'
+    : emptyState({ title: '7 天内没有待办', hint: '给对接设置「下一步 + 截止日」后，会出现在这里', action: { text: '去对接消息', view: 'inbox' } });
 
   $('finBrief').innerHTML = `
     <table><tbody>
@@ -700,13 +769,17 @@ async function viewDashboard() {
 /* ---------- 对接 ---------- */
 async function viewInbox() {
   const st = $('dfilter') ? $('dfilter').value : '';
+  $('dealList').innerHTML = skeletonRows(3, 5);
   const deals = await api('/api/deals' + (st ? '?status=' + encodeURIComponent(st) : ''));
   if ($('dcount')) $('dcount').textContent = `${deals.length} 条`;
-  $('dealList').innerHTML = `<table><thead><tr><th>对接</th><th>状态</th><th>金额</th></tr></thead><tbody>` +
+  $('dealList').innerHTML = deals.length ? `<table><thead><tr><th>对接</th><th>状态</th><th>金额</th></tr></thead><tbody>` +
     deals.map(d => `<tr onclick="openThread(${d.id})" style="cursor:pointer">
       <td>${d.title}<div class="muted">${d.buyer_name} → ${d.supplier_name}</div></td>
       <td>${pill(d.status)}</td><td>${d.amount ? money(d.amount) : '—'}</td></tr>`).join('') +
-    '</tbody></table>' + (deals.length ? '' : '<p class="muted">没有符合条件的对接</p>');
+    '</tbody></table>'
+    : emptyState({ icon: 'chat', title: '没有符合条件的对接',
+        hint: '换个状态筛选，或去企业库 / 需求墙发起一次沟通',
+        action: { text: '去企业库', view: 'companies' } });
 }
 
 window.openDeal = async id => {
@@ -856,16 +929,26 @@ async function searchCompanies() {
   if (d.did_you_mean) {
     $('cinfo').innerHTML = info + ` · 你是不是想搜：<a href="#" onclick="quickSearch('${d.did_you_mean}');return false"><b>${d.did_you_mean}</b></a>`;
   }
-  $('clist').innerHTML = `<table><thead><tr><th>企业</th><th>主营</th><th>规模</th><th>地区</th><th>相关度</th></tr></thead><tbody>` +
-    d.items.map(c => `<tr data-cid="${c.id}" onclick="openCompany(${c.id})" style="cursor:pointer">
+  $('clist').innerHTML = d.items.length
+    ? `<table><thead><tr><th>企业</th><th>主营</th><th>规模</th><th>地区</th><th>相关度</th></tr></thead><tbody>` +
+      d.items.map(c => `<tr data-cid="${c.id}" onclick="openCompany(${c.id})" style="cursor:pointer">
       <td>${c.name}<div>${(c.tags || []).slice(0, 4).map(t => `<span class="pill">${t}</span>`).join(' ')}</div></td>
       <td class="muted">${c.main_products || '—'}${(c.moq_qty || c.lead_days)
         ? `<div style="margin-top:4px;color:#94a3b8">${c.moq_qty ? '起订 ' + c.moq_qty + ' 件' : ''}${c.lead_days ? ' · 交期 ' + c.lead_days + ' 天' : ''}</div>` : ''}</td>
       <td><span class="pill ${c.scale === '大型' ? 'gray' : 'ok'}">${c.scale || '—'}</span></td>
       <td class="muted">${c.province} · ${c.city}</td>
-      <td>${c.score ? `<b>${c.score}</b>` : '—'}</td></tr>`).join('') + '</tbody></table>';
+      <td>${c.score ? `<b>${c.score}</b>` : '—'}</td></tr>`).join('') + '</tbody></table>'
+    : emptyState({ icon: 'search', title: '没有找到匹配的企业',
+        hint: '换个关键词（支持拼音、错字），或清空筛选条件再试',
+        action: { text: '清空条件', fn: 'clearCompanyFilters()' } });
   bindCompanyHover($('clist'));
 }
+
+window.clearCompanyFilters = () => {
+  ['cq', 'cind', 'cprov', 'cscale', 'fLead', 'fMoq'].forEach(k => { if ($(k)) $(k).value = ''; });
+  ['fOem', 'fSample'].forEach(k => { if ($(k)) $(k).checked = false; });
+  searchCompanies();
+};
 
 /* ---------- 匹配 ---------- */
 async function viewMatching() {
@@ -918,14 +1001,18 @@ window.createDeal = async (demandId, supplierId, supplierName, resourceId) => {
 
 /* ---------- 业务 ---------- */
 async function viewContracts() {
+  $('ctList').innerHTML = skeletonRows(5, 4);
   const d = await api('/api/contracts');
-  $('ctList').innerHTML = `<table><thead><tr><th>合同号</th><th>标题</th><th>金额</th><th>合同</th><th>签收</th><th>应收</th></tr></thead><tbody>` +
+  $('ctList').innerHTML = d.length ? `<table><thead><tr><th>合同号</th><th>标题</th><th>金额</th><th>合同</th><th>签收</th><th>应收</th></tr></thead><tbody>` +
     d.map(c => `<tr style="cursor:pointer" onclick="openContract(${c.id})">
       <td>${c.contract_no}</td><td>${c.title}</td><td>${money(c.amount)}</td>
       <td>${pill(c.status)}</td>
       <td><span class="pill ${c.delivery_status === '已签收' ? 'ok' : c.delivery_status === '部分签收' ? 'warn' : 'gray'}">${c.delivery_status || '未发货'}</span></td>
       <td>${c.receivable_count} 条</td></tr>`).join('') + '</tbody></table>' +
-    '<p class="muted" style="margin-top:8px">点任意合同可登记发货、分批发签收</p>';
+    '<p class="muted" style="margin-top:8px">点任意合同可登记发货、分批发签收</p>'
+    : emptyState({ icon: 'check', title: '还没有合同',
+        hint: '报价成交或从对接生成合同后，会出现在这里',
+        action: { text: '去报价比价', view: 'quotes' } });
 }
 
 /* ---------- 财务 ---------- */
@@ -1597,11 +1684,12 @@ async function viewQuotes() {
 async function loadQuoteBoard() {
   const did = $('qDemand').value;
   if (!did) return;
-  $('qBoard').innerHTML = '加载中…';
+  $('qBoard').innerHTML = skeletonRows(4, 3);
   try {
     const d = await api('/api/quotes?demand_id=' + did);
     if (!d.total) {
-      $('qBoard').innerHTML = '<p class="muted">还没有供应商报价</p>';
+      $('qBoard').innerHTML = emptyState({icon:'boxes', title:'还没有供应商报价',
+        hint:'把这条需求分享给供应商，或先用智能匹配找到合适企业再邀请报价'});
       $('qSummary').textContent = '';
       return;
     }
@@ -1979,7 +2067,7 @@ async function viewChat(dealId) {
       </div>
       ${x.unread ? '<div class="dot2"></div>' : ''}
     </div>`;
-  }).join('') : '<p class="muted">还没有会话，去企业库或需求墙发起联系</p>';
+  }).join('') : emptyState({icon:'chat', title:'还没有会话', hint:'去企业库点「立即沟通」或需求墙点「联系 TA」，会话就出现在这里', action:{text:'去企业库', view:'companies'}});
 
   if (dealId) await renderThread(dealId);
   refreshUnread();
@@ -2017,7 +2105,7 @@ async function loadThreadsOnly() {
         <div class="t"><div class="name">${other || x.title}</div>
         <div class="last">${x.last_body || '（暂无消息）'}</div></div>
         ${x.unread ? '<div class="dot2"></div>' : ''}</div>`;
-    }).join('') : '<p class="muted">还没有会话</p>';
+    }).join('') : '<p class="muted" style="text-align:center;padding:20px">还没有会话</p>';
     refreshUnread();
   } catch (e) {}
 }
@@ -2359,6 +2447,52 @@ function paintMenuIcons() {
     svg.innerHTML = path;
     if (old) old.replaceWith(svg); else btn.prepend(svg);
   });
+}
+
+/* ---------- 通用 UI 组件：图标 / 骨架屏 / 空状态 ---------- */
+_ICONS.alert = '<path d="M12 3.6l9 16.2H3z"/><path d="M12 9v4.6"/><circle cx="12" cy="16.6" r=".7" fill="currentColor"/>';
+
+function _svg(path, size = 18) {
+  if (!path) return '';
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none"
+    stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+}
+
+/* 列表骨架屏：cols 列，rows 行 */
+function skeletonRows(cols = 4, rows = 5) {
+  return `<div class="skel-rows">${Array.from({length: rows}, () => `
+    <div class="skel-row">
+      <div class="skel skel-line" style="flex:2.2"></div>
+      ${Array.from({length: Math.max(0, cols - 2)}, () =>
+        '<div class="skel skel-line" style="flex:1"></div>').join('')}
+      <div class="skel skel-badge"></div>
+    </div>`).join('')}</div>`;
+}
+
+/* 卡片骨架屏 */
+function skeletonCards(n = 6) {
+  return `<div class="tiles">${Array.from({length: n}, () =>
+    '<div class="skel skel-tile"></div>').join('')}</div>`;
+}
+
+/* 空状态：{icon, title, hint, action:{text, view|nav|fn}} */
+function emptyState({ icon = 'boxes', title = '暂无数据', hint = '', action = null }) {
+  const illo = {
+    boxes: `<svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55">
+      <path d="M20 34l14-8 14 8v16l-14 8-14-8z"/><path d="M48 34l14-8 14 8v16l-14 8-14-8z" opacity=".7"/>
+      <path d="M20 34l14 8 14-8M48 62l14-8 14 8" opacity=".5"/></svg>`,
+    search: `<svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55">
+      <circle cx="44" cy="42" r="18"/><path d="M58 56l14 14"/><path d="M36 42h16" opacity=".6"/></svg>`,
+    chat: `<svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55">
+      <path d="M20 30h42v26H34l-14 12z"/><path d="M64 40h12v22H66l-2 10-8-10" opacity=".6"/></svg>`,
+    check: `<svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".55">
+      <circle cx="48" cy="48" r="26"/><path d="M36 49l9 9 16-19"/></svg>`,
+  }[icon] || '';
+  const btn = action
+    ? `<button class="btn" onclick="${action.nav ? `location.href='${action.nav}'`
+      : action.fn ? action.fn : `gotoView('${action.view}')`}">${action.text}</button>`
+    : '';
+  return `<div class="empty">${illo}<b>${title}</b><p>${hint}</p>${btn}</div>`;
 }
 
 /* ---------- 路由 ---------- */
