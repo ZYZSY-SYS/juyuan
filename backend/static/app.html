@@ -134,6 +134,21 @@
   .bubble{max-width:74%;border-radius:12px;padding:9px 13px;font-size:13.5px;line-height:1.6;background:#fff;border:1px solid var(--line)}
   .bubble-row.mine .bubble{background:var(--pri);color:#fff;border-color:var(--pri)}
   .bubble .meta{font-size:11px;opacity:.65;margin-top:3px}
+  /* 通用对话框（替代浏览器 prompt/confirm） */
+  .dlg-mask{position:fixed;inset:0;background:rgba(11,18,32,.45);display:none;align-items:center;justify-content:center;z-index:95;backdrop-filter:blur(2px)}
+  .dlg-mask.show{display:flex}
+  .dlg{background:#fff;border-radius:16px;width:420px;max-width:92vw;box-shadow:0 24px 60px rgba(11,18,32,.28);overflow:hidden}
+  .dlg-h{padding:18px 22px 0;font-size:16px;font-weight:600}
+  .dlg-h .sub{display:block;margin-top:6px;font-size:12.5px;color:var(--sub);font-weight:400;line-height:1.6}
+  .dlg-b{padding:14px 22px 4px}
+  .dlg-b label{display:block;font-size:12.5px;color:var(--sub);margin:0 0 6px}
+  .dlg-b .f{margin-bottom:13px}
+  .dlg-b input,.dlg-b select,.dlg-b textarea{width:100%;padding:10px 12px;border:1px solid #d6dfeb;border-radius:10px;font:inherit;background:#fff;transition:.15s}
+  .dlg-b input:focus,.dlg-b select:focus,.dlg-b textarea:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb, var(--pri) 14%, transparent)}
+  .dlg-check{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;margin-bottom:8px;cursor:pointer;font-size:13.5px}
+  .dlg-check input{width:auto;margin:0}
+  .dlg-checks{max-height:220px;overflow:auto}
+  .dlg-f{padding:12px 22px 20px;display:flex;justify-content:flex-end;gap:10px}
 </style>
 </head>
 <body>
@@ -763,27 +778,41 @@ window.setStatus = async (id, st) => {
 };
 
 window.editNext = async (id, curStatus) => {
-  const action = prompt('下一步做什么？', '等对方回复');
-  if (!action) return;
-  const at = prompt('截止日期（YYYY-MM-DD，可留空）', '2026-12-10');
+  const d = await uiForm({
+    title: '设置下一步',
+    sub: '填写后会在对接详情里显示待办',
+    fields: [
+      { key: 'action', label: '下一步做什么', value: '等对方回复', placeholder: '如：寄样 / 发报价单' },
+      { key: 'at', label: '截止日期（可留空）', value: '2026-12-10', placeholder: 'YYYY-MM-DD' },
+    ],
+    okText: '保存',
+  });
+  if (!d || !d.action) return;
   await api(`/api/deals/${id}/status`, {
     method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({to_status: curStatus, note: '更新下一步：' + action,
-                          next_action: action, next_at: at || null})
+    body: JSON.stringify({to_status: curStatus, note: '更新下一步：' + d.action,
+                          next_action: d.action, next_at: d.at || null})
   });
   await openDeal(id);
 };
 
 window.makeContract = async (dealId, title, amount) => {
-  const val = prompt('合同金额', amount || 1000000);
-  if (!val) return;
-  const due = prompt('应收到期日（YYYY-MM-DD）', '2027-01-31');
+  const d = await uiForm({
+    title: '生成合同',
+    sub: '提交后会自动创建一条对应的应收记录',
+    fields: [
+      { key: 'amount', label: '合同金额（元）', value: amount || 1000000, type: 'number' },
+      { key: 'due', label: '应收到期日', value: '2027-01-31', placeholder: 'YYYY-MM-DD' },
+    ],
+    okText: '生成合同',
+  });
+  if (!d || !d.amount) return;
   const r = await api('/api/contracts', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({deal_id: dealId, title: title + ' 合同',
-                          amount: parseFloat(val), due_date: due || null})
+                          amount: parseFloat(d.amount), due_date: d.due || null})
   });
-  alert('已生成合同 ' + r.contract_no + '，并自动创建一条应收');
+  toast('已生成合同 ' + r.contract_no + '，并自动创建一条应收');
 };
 
 /* ---------- 企业库 ---------- */
@@ -850,7 +879,7 @@ window.runMatch = async id => {
 };
 window.genScript = async demandId => {
   const list = await api('/api/matching/matches?demand_id=' + demandId);
-  if (!list.length) return alert('没有匹配记录');
+  if (!list.length) { toast('没有匹配记录'); return; }
   const r = await api('/api/matching/script/' + list[0].id, {method: 'POST'});
   $('scriptCard').classList.remove('hide');
   $('scriptBox').textContent = r.script;
@@ -866,7 +895,7 @@ window.createDeal = async (demandId, supplierId, supplierName, resourceId) => {
                           supplier_company_id: supplierId,
                           demand_id: demandId, resource_id: resourceId})
   });
-  alert('已创建对接 ' + r.deal_no + '，正在跳转…');
+  toast('已创建对接 ' + r.deal_no + '，正在跳转…');
   await gotoView('inbox');
   await openDeal(r.id);
 };
@@ -948,8 +977,14 @@ async function viewFinance() {
     : '<p class="muted">没有逾期款项 ✅</p>';
 }
 window.pay = async (id, remain) => {
-  const v = prompt('本次收款金额（剩余 ' + remain.toFixed(2) + '）', remain.toFixed(2));
-  if (!v) return;
+  const d = await uiForm({
+    title: '登记收款',
+    sub: `本笔剩余应收 ${money(remain)}，可分次登记`,
+    fields: [{ key: 'amount', label: '本次收款金额（元）', value: remain.toFixed(2), type: 'number' }],
+    okText: '确认收款',
+  });
+  if (!d || !d.amount) return;
+  const v = d.amount;
   await api(`/api/finance/receivables/${id}/pay`, {
     method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({amount: parseFloat(v), note: '工作台登记'})
@@ -1055,11 +1090,20 @@ function _refreshFavButtons() {
 }
 
 window.claimCompany = async cid => {
-  const name = prompt('认领人姓名');
-  if (!name) return;
-  const phone = prompt('手机号（同时作为登录账号，11 位）');
+  const d = await uiForm({
+    title: '认领这家企业',
+    sub: '认领后你将成为该企业的负责人，可维护资料、发布需求',
+    fields: [
+      { key: 'name', label: '认领人姓名', placeholder: '真实姓名' },
+      { key: 'phone', label: '手机号（同时作为登录账号）', placeholder: '11 位手机号' },
+      { key: 'pass', label: '设置登录密码（至少 6 位）', type: 'password' },
+    ],
+    okText: '确认认领',
+  });
+  if (!d) return;
+  const name = d.name.trim(), phone = d.phone.trim(), pass = d.pass;
+  if (!name) { toast('请填写姓名'); return; }
   if (!/^1\d{10}$/.test(phone || '')) { toast('手机号格式不对'); return; }
-  const pass = prompt('设置登录密码（至少 6 位）');
   if (!pass || pass.length < 6) { toast('密码至少 6 位'); return; }
   try {
     const r = await api('/api/accounts/claim/' + cid, {
@@ -1099,7 +1143,7 @@ async function viewBreakdown() {
 
 $('bgo').onclick = async () => {
   const text = $('bq').value.trim();
-  if (text.length < 2) return alert('请描述一下你要做什么');
+  if (text.length < 2) { toast('请描述一下你要做什么'); return; }
   $('bResult').classList.remove('hide');
   $('bBody').innerHTML = '<p class="muted">拆解中…</p>';
   const d = await api('/api/breakdown', {
@@ -1273,9 +1317,20 @@ $('mAdd').onclick = async () => {
 
 window.editMember = async uid => {
   const all = Object.keys(PERM_LABELS);
-  const cur = prompt('输入权限（逗号分隔）：' + all.join(','), 'view,publish');
-  if (cur === null) return;
-  const perms = cur.split(/[,，\s]+/).filter(Boolean);
+  const d = await uiForm({
+    title: '调整员工权限',
+    sub: '勾选的权限立即生效',
+    fields: [],
+    checks: {
+      key: 'perms',
+      label: '权限',
+      value: ['view', 'publish'],
+      options: all.map(k => ({ value: k, label: PERM_LABELS[k] })),
+    },
+    okText: '保存权限',
+  });
+  if (!d) return;
+  const perms = d.perms || [];
   try {
     await api('/api/accounts/members/' + uid, {
       method: 'PATCH', headers: {'Content-Type': 'application/json'},
@@ -1286,7 +1341,7 @@ window.editMember = async uid => {
 };
 
 window.delMember = async uid => {
-  if (!confirm('确认停用该员工？数据会保留')) return;
+  if (!(await uiConfirm({title:'停用员工', message:'停用后该账号无法登录，数据会保留。', okText:'停用', danger:true}))) return;
   try {
     await api('/api/accounts/members/' + uid, { method: 'DELETE' });
     toast('已停用'); viewTeam();
@@ -1474,7 +1529,7 @@ $('pfSave').onclick = async () => {
 };
 
 $('hisClear').onclick = async () => {
-  if (!confirm('确认清空浏览历史？')) return;
+  if (!(await uiConfirm({title:'清空浏览历史', message:'清空后不可恢复。', okText:'清空', danger:true}))) return;
   await api('/api/profile/history', { method: 'DELETE' });
   toast('已清空'); viewMe();
 };
@@ -1550,7 +1605,7 @@ async function loadQuoteBoard() {
 }
 
 window.selectQuote = async qid => {
-  if (!confirm('选定后会自动生成对接、合同与应收，确认？')) return;
+  if (!(await uiConfirm({title:'选定这份报价', message:'将自动生成对接、合同与应收各一条。', okText:'选定并成交'}))) return;
   try {
     const r = await api('/api/quotes/' + qid + '/select', { method: 'POST' });
     toast(`已成交：${r.deal_no} / 合同 ${r.contract_no}`);
@@ -1596,8 +1651,11 @@ window.openContract = async cid => {
 };
 
 window.shipContract = async cid => {
-  const qty = prompt('本批发货数量（件/片）');
-  if (!qty || !/^\d+$/.test(qty)) { toast('请填数量'); return; }
+  const d = await uiForm({title:'登记发货', sub:'可分批发货，签收后自动更新进度',
+    fields:[{key:'qty', label:'本批发货数量', placeholder:'如 500', type:'number'}], okText:'登记发货'});
+  if (!d) return;
+  const qty = d.qty;
+  if (!qty || !/^\\d+$/.test(qty)) { toast('请填数量'); return; }
   try {
     const r = await api('/api/quotes/deliveries', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -1608,8 +1666,15 @@ window.shipContract = async cid => {
 };
 
 window.signDelivery = async (did, cid, remain) => {
-  const qty = prompt(`本次签收数量（剩余 ${remain}）`, String(remain));
-  if (!qty || !/^\d+$/.test(qty)) return;
+  const d = await uiForm({
+    title: '签收',
+    sub: `本批次剩余可签收 ${remain}`,
+    fields: [{ key: 'qty', label: '本次签收数量', value: String(remain), type: 'number' }],
+    okText: '确认签收',
+  });
+  if (!d) return;
+  const qty = d.qty;
+  if (!qty || !/^\d+$/.test(qty)) { toast('请填数量'); return; }
   try {
     const r = await api('/api/quotes/deliveries/' + did + '/sign', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -1851,10 +1916,12 @@ window.openCoMenu = e => {
   if (_coDealId) {
     _ctxItems.push(['sep'],
       ['进入沟通窗口', () => openThread(_coDealId)],
-      ['推进对接状态', () => {
-        const st = prompt('输入新状态：待联系 / 沟通中 / 已报价 / 已签约 / 已终止', _coDealStatus || '沟通中');
+      ['推进对接状态', async () => {
+        const st = await uiSelect({title:'推进对接状态', value:_coDealStatus || '沟通中',
+          options:['待联系','沟通中','已报价','已签约','已终止'].map(x => ({value:x, label:x}))});
         if (!st) return;
-        setStatus(_coDealId, st).then(() => viewCompany(co.id));
+        await setStatus(_coDealId, st);
+        await viewCompany(co.id);
       }],
       ['编辑下一步', () => editNext(_coDealId, _coDealStatus || '沟通中')],
       ['生成合同', () => makeContract(_coDealId, co.name, 0)]);
@@ -2152,6 +2219,92 @@ $('pwdSubmit').onclick = async () => {
     toast('密码已修改');
   } catch (e) { toast('修改失败：' + e.message); }
 };
+
+/* ---------- 通用对话框（替代 prompt/confirm/alert） ---------- */
+function _dlgOpen(html) {
+  let m = document.getElementById('dlgMask');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'dlgMask';
+    m.className = 'dlg-mask';
+    m.innerHTML = '<div class="dlg" id="dlgBox"></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click', e => { if (e.target === m) _dlgClose(null); });
+  }
+  document.getElementById('dlgBox').innerHTML = html;
+  m.classList.add('show');
+  const first = m.querySelector('input,select,textarea');
+  if (first) setTimeout(() => first.focus(), 60);
+  return m;
+}
+let _dlgResolve = null;
+function _dlgClose(val) {
+  const m = document.getElementById('dlgMask');
+  if (m) m.classList.remove('show');
+  if (_dlgResolve) { const r = _dlgResolve; _dlgResolve = null; r(val); }
+}
+function _dlgBind(onOk) {
+  const m = document.getElementById('dlgMask');
+  m.querySelector('#dlgOk').onclick = () => onOk();
+  m.querySelector('#dlgCancel').onclick = () => _dlgClose(null);
+  m.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); onOk(); }
+  }));
+}
+
+/* 单行/多行表单：fields=[{key,label,value,placeholder,type}] */
+function uiForm({ title, sub = '', fields = [], okText = '确定', checks = null }) {
+  const body = fields.map(f => `<div class="f"><label>${f.label}</label>
+    <input id="dlg_${f.key}" type="${f.type || 'text'}" value="${(f.value ?? '')}"
+      placeholder="${f.placeholder || ''}"></div>`).join('');
+  const chk = checks
+    ? `<div class="f"><label>${checks.label}</label><div class="dlg-checks">${
+        checks.options.map(o => `<label class="dlg-check"><input type="checkbox" value="${o.value}"
+          ${checks.value.includes(o.value) ? 'checked' : ''}> ${o.label}</label>`).join('')}</div></div>`
+    : '';
+  _dlgOpen(`<div class="dlg-h">${title}${sub ? `<span class="sub">${sub}</span>` : ''}</div>
+    <div class="dlg-b">${body}${chk}</div>
+    <div class="dlg-f"><button class="btn" id="dlgCancel">取消</button>
+      <button class="btn primary" id="dlgOk">${okText}</button></div>`);
+  return new Promise(resolve => {
+    _dlgResolve = resolve;
+    _dlgBind(() => {
+      const out = {};
+      fields.forEach(f => { out[f.key] = (document.getElementById('dlg_' + f.key) || {}).value ?? ''; });
+      if (checks) {
+        out[checks.key || 'checks'] = Array.from(
+          document.querySelectorAll('#dlgMask .dlg-check input:checked')).map(i => i.value);
+      }
+      _dlgClose(out);
+    });
+  });
+}
+
+/* 确认框 */
+function uiConfirm({ title, message = '', okText = '确定', danger = false }) {
+  _dlgOpen(`<div class="dlg-h">${title}${message ? `<span class="sub">${message}</span>` : ''}</div>
+    <div class="dlg-f"><button class="btn" id="dlgCancel">取消</button>
+      <button class="btn ${danger ? '' : 'primary'}" id="dlgOk" ${danger ? 'style="background:#dc2626;border-color:#dc2626;color:#fff"' : ''}>${okText}</button></div>`);
+  return new Promise(resolve => {
+    _dlgResolve = resolve;
+    _dlgBind(() => _dlgClose(true));
+    document.getElementById('dlgCancel').onclick = () => _dlgClose(false);
+  });
+}
+
+/* 选择框：options=[{value,label}] */
+function uiSelect({ title, sub = '', options = [], value = '' }) {
+  _dlgOpen(`<div class="dlg-h">${title}${sub ? `<span class="sub">${sub}</span>` : ''}</div>
+    <div class="dlg-b"><div class="f"><label>选择</label>
+      <select id="dlg_sel">${options.map(o => `<option value="${o.value}"
+        ${o.value === value ? 'selected' : ''}>${o.label}</option>`).join('')}</select></div></div>
+    <div class="dlg-f"><button class="btn" id="dlgCancel">取消</button>
+      <button class="btn primary" id="dlgOk">确定</button></div>`);
+  return new Promise(resolve => {
+    _dlgResolve = resolve;
+    _dlgBind(() => _dlgClose(document.getElementById('dlg_sel').value));
+  });
+}
 
 /* ---------- 路由 ---------- */
 const titles = {dashboard:'概览', inbox:'对接消息', companies:'企业库', matching:'智能匹配', breakdown:'需求拆解', deals:'业务合同', finance:'财务台账', team:'团队与权限', me:'我的空间', quotes:'报价比价', company:'企业主页', chat:'沟通', publish:'批量发布', settings:'设置'};
