@@ -208,12 +208,28 @@ def my_company(user: User = Depends(current_user), db: Session = Depends(get_db)
 
 
 class CompanyPatch(BaseModel):
-    industry: str | None = None
+    # 基础
+    industry: str | None = Field(default=None, max_length=60)
     main_products: str | None = Field(default=None, max_length=200)
-    contact_name: str | None = None
-    contact_phone: str | None = Field(default=None, pattern=r"^1\d{10}$")
     certifications: str | None = Field(default=None, max_length=200)
     export_markets: str | None = Field(default=None, max_length=100)
+    # 商务合作（决定能不能接单）
+    moq_qty: int | None = Field(default=None, ge=0, le=10000000)
+    lead_days: int | None = Field(default=None, ge=0, le=3650)
+    monthly_capacity: str | None = Field(default=None, max_length=60)
+    oem_support: bool | None = None
+    sample_support: bool | None = None
+    payment_terms: str | None = Field(default=None, max_length=50)
+    price_note: str | None = Field(default=None, max_length=100)
+    # 联系
+    contact_name: str | None = Field(default=None, max_length=30)
+    contact_phone: str | None = Field(default=None, pattern=r"^1\d{10}$")
+    contact_position: str | None = Field(default=None, max_length=30)
+    contact_wechat: str | None = Field(default=None, max_length=50)
+    email: str | None = Field(default=None, max_length=100)
+    # 资质
+    patent_count: int | None = Field(default=None, ge=0, le=100000)
+    export_license: bool | None = None
 
 
 @router.patch("/me/company")
@@ -225,6 +241,9 @@ def update_company(body: CompanyPatch, user: User = Depends(current_user),
     if not getattr(user, "is_owner", 0) and "edit_company" not in perms:
         raise HTTPException(403, "没有维护企业资料的权限")
     fields = {k: v for k, v in body.model_dump().items() if v is not None}
+    for k in ("oem_support", "sample_support", "export_license"):
+        if k in fields:
+            fields[k] = 1 if fields[k] else 0
     if not fields:
         return {"ok": True, "changed": 0}
     sets = ", ".join(f"{k}=:{k}" for k in fields)

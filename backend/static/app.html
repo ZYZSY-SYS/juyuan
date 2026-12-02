@@ -712,20 +712,90 @@ async function viewTeam() {
       </tr>`).join('') + '</tbody></table>';
   }
 
-  // 企业资料
+  // 企业资料（可编辑）
   if (me.company) {
     const c = me.company;
     $('companyBox').classList.remove('muted');
-    $('companyBox').innerHTML = `<table><tbody>
-      <tr><td class="muted">企业</td><td><b>${c.name}</b></td></tr>
-      <tr><td class="muted">行业 / 地区</td><td>${c.industry || '—'} · ${c.province || ''}${c.city || ''}</td></tr>
-      <tr><td class="muted">联系方式</td><td>${c.contact_phone || '未填写（可联系平台补充）'}</td></tr>
-      <tr><td class="muted">数据来源</td><td>${c.data_source || '—'}</td></tr>
-      </tbody></table>
-      <p class="muted" style="margin-top:10px">企业资料维护接口已开放（PATCH /api/accounts/me/company），页面编辑表单待补。</p>`;
+    const inp = (id, label, val, ph = '') =>
+      `<div style="margin-bottom:10px"><div class="muted" style="margin-bottom:4px">${label}</div>
+        <input id="${id}" value="${val == null ? '' : String(val).replace(/"/g, '&quot;')}" placeholder="${ph}"
+          style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit"></div>`;
+    const chk = (id, label, on) =>
+      `<label style="margin-right:18px;font-size:13px;color:var(--sub)">
+        <input type="checkbox" id="${id}" ${on ? 'checked' : ''}> ${label}</label>`;
+    $('companyBox').innerHTML = `
+      <div class="muted" style="margin-bottom:12px">
+        ${c.name} · ${c.industry || '—'} · ${c.province || ''}${c.city || ''} ·
+        来源 ${c.data_source || '—'}${c.credit_code ? ' · ' + c.credit_code : ''}
+      </div>
+      <div class="grid2" style="gap:14px">
+        <div>
+          <h3 style="font-size:12.5px;color:var(--sub);margin:0 0 10px">基础信息</h3>
+          ${inp('cfProducts', '主营产品', c.main_products, '如：PCB 线路板、SMT 贴片')}
+          ${inp('cfCerts', '认证资质', c.certifications, '如：ISO9001、CE、RoHS')}
+          ${inp('cfMarkets', '出口市场', c.export_markets, '如：内销、欧美、东南亚')}
+          <h3 style="font-size:12.5px;color:var(--sub);margin:16px 0 10px">资质</h3>
+          ${inp('cfPatents', '专利数量', c.patent_count, '0')}
+          <div>${chk('cfExport', '有出口资质', c.export_license)}</div>
+        </div>
+        <div>
+          <h3 style="font-size:12.5px;color:var(--sub);margin:0 0 10px">商务合作</h3>
+          ${inp('cfMoq', '最小起订量（件）', c.moq_qty, '500')}
+          ${inp('cfLead', '交期（天）', c.lead_days, '15')}
+          ${inp('cfCap', '月产能', c.monthly_capacity, '30 万件/月')}
+          ${inp('cfPay', '账期', c.payment_terms, '月结 30 天 / 预付 30%')}
+          ${inp('cfPrice', '价格区间', c.price_note, '8-12 元/件')}
+          <div>${chk('cfOem', '可代工', c.oem_support)}${chk('cfSample', '可打样', c.sample_support)}</div>
+        </div>
+      </div>
+      <h3 style="font-size:12.5px;color:var(--sub);margin:16px 0 10px">联系方式</h3>
+      <div class="grid2" style="gap:14px">
+        <div>${inp('cfContact', '联系人', c.contact_name)}${inp('cfPosition', '职位', c.contact_position, '老板 / 业务经理')}</div>
+        <div>${inp('cfPhone', '手机号', c.contact_phone, '11 位')}${inp('cfWechat', '微信', c.contact_wechat)}</div>
+      </div>
+      ${inp('cfEmail', '邮箱', c.email)}
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" id="cfSave">保存企业资料</button>
+        <span class="muted">保存后需求墙与匹配结果会使用这些信息</span>
+      </div>`;
+    $('cfSave').onclick = saveCompany;
   } else {
     $('companyBox').innerHTML = '<p class="muted">当前账号未绑定企业</p>';
   }
+}
+
+async function saveCompany() {
+  const num = id => { const v = $(id).value.trim(); return v === '' ? null : Number(v); };
+  const body = {
+    main_products: $('cfProducts').value.trim() || null,
+    certifications: $('cfCerts').value.trim() || null,
+    export_markets: $('cfMarkets').value.trim() || null,
+    patent_count: num('cfPatents'),
+    export_license: $('cfExport').checked,
+    moq_qty: num('cfMoq'),
+    lead_days: num('cfLead'),
+    monthly_capacity: $('cfCap').value.trim() || null,
+    payment_terms: $('cfPay').value.trim() || null,
+    price_note: $('cfPrice').value.trim() || null,
+    oem_support: $('cfOem').checked,
+    sample_support: $('cfSample').checked,
+    contact_name: $('cfContact').value.trim() || null,
+    contact_position: $('cfPosition').value.trim() || null,
+    contact_phone: $('cfPhone').value.trim() || null,
+    contact_wechat: $('cfWechat').value.trim() || null,
+    email: $('cfEmail').value.trim() || null,
+  };
+  for (const k of ['moq_qty', 'lead_days', 'patent_count']) {
+    if (body[k] !== null && (isNaN(body[k]) || body[k] < 0)) { toast('数字字段请填非负整数'); return; }
+  }
+  if (body.contact_phone && !/^1\d{10}$/.test(body.contact_phone)) { toast('手机号格式不对'); return; }
+  try {
+    const r = await api('/api/accounts/me/company', {
+      method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+    });
+    toast('已保存 ' + r.changed + ' 个字段');
+    viewTeam();
+  } catch (e) { toast('保存失败：' + e.message); }
 }
 
 $('mAdd').onclick = async () => {
