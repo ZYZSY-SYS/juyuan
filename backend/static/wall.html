@@ -234,8 +234,8 @@ $('dContactBtn').onclick = async () => {
   if (!token) { toast('请先登录'); return; }
   try {
     const r = await api(`/api/posts/${currentPost.id}/contact`, { method: 'POST' });
-    toast('已生成对接 ' + r.deal_no + '，可在工作台查看');
-    setTimeout(() => location.href = '/app', 1200);
+    toast('已生成对接 ' + r.deal_no + '，正在打开对话…');
+    setTimeout(() => location.href = '/app?view=inbox&deal=' + r.deal_id, 900);
   } catch (e) { toast('联系失败：' + e.message); }
 };
 

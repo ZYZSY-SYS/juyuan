@@ -152,18 +152,22 @@
 
     <!-- 对接 -->
     <div id="v-inbox" class="hide">
+      <div class="card" style="padding:10px 12px">
+        <div class="row" id="dTabs" style="gap:8px;flex-wrap:wrap">
+          <button class="tab on" data-st="">全部</button>
+          <button class="tab" data-st="待联系">待联系</button>
+          <button class="tab" data-st="沟通中">沟通中</button>
+          <button class="tab" data-st="已报价">已报价</button>
+          <button class="tab" data-st="已签约">已签约</button>
+          <button class="tab" data-st="已终止">已终止</button>
+          <span class="muted" id="dcount" style="margin-left:auto"></span>
+        </div>
+      </div>
       <div class="grid2">
         <div class="card"><h3>对接记录</h3>
-          <div class="row" style="margin-bottom:10px">
-            <select id="dfilter" onchange="viewInbox()">
-              <option value="">全部状态</option>
-              <option>待联系</option><option>沟通中</option><option>已报价</option>
-              <option>已签约</option><option>已终止</option>
-            </select>
-            <span class="muted" id="dcount"></span>
-          </div>
+          <input type="hidden" id="dfilter" value="">
           <div id="dealList"></div></div>
-        <div class="card" id="dealDetailCard"><h3>详情</h3><div id="dealDetail" class="muted">左侧点一条对接查看详情与时间线</div></div>
+        <div class="card" id="dealDetailCard"><h3>详情</h3><div id="dealDetail" class="muted">左侧点一条对接查看详情、时间线与对话</div></div>
       </div>
     </div>
 
@@ -450,6 +454,7 @@ async function viewInbox() {
 
 window.openDeal = async id => {
   const d = await api('/api/deals/' + id);
+  _openDealId = id;
   $('dealDetail').classList.remove('muted');
   $('dealDetail').innerHTML = `
     <div style="margin-bottom:10px"><b>${d.title}</b> ${pill(d.status)}</div>
@@ -460,12 +465,75 @@ window.openDeal = async id => {
       `<button class="btn ghost" onclick="setStatus(${d.id},'${s}')">${s}</button>`).join('')}</div>
     <div class="row" style="margin-top:10px">
       <button class="btn ghost" onclick="editNext(${d.id},'${d.status}')">编辑下一步</button>
-      <button class="btn" onclick="makeContract(${d.id},'${d.title}',${d.amount || 0})">生成合同</button>
+      <button class="btn" onclick="makeContract(${d.id},'${d.title.replace(/'/g, '')}',${d.amount || 0})">生成合同</button>
+    </div>
+    <div style="margin:18px 0 8px;display:flex;justify-content:space-between;align-items:center">
+      <b>与对方沟通</b><span class="muted" id="chatHint"></span>
+    </div>
+    <div id="chatBox" style="border:1px solid var(--line);border-radius:10px;padding:10px;height:210px;overflow:auto;background:#fbfdff">
+      <div class="muted">加载中…</div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input id="chatInput" placeholder="输入消息，回车发送（如：能否 10 天内交货？）" style="flex:1;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px">
+      <button class="btn primary" id="chatSend" onclick="sendChat(${d.id})">发送</button>
     </div>
     <div style="margin:16px 0 8px"><b>时间线</b></div>
     <ul class="timeline">${d.events.map(e => `<li><b>${e.from_status ? e.from_status + ' → ' : ''}${e.to_status}</b>
       <span>${e.note || ''} · ${e.operator_name || ''} · ${e.created_at.replace('T',' ').slice(0,16)}</span></li>`).join('')}</ul>`;
+  $('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(d.id); });
+  await loadChat(d.id);
+  startChatPolling(d.id);
+  refreshUnread();
 };
+
+let _openDealId = null;
+let _chatTimer = null;
+
+async function loadChat(dealId) {
+  try {
+    const d = await api('/api/chat/' + dealId);
+    const box = $('chatBox');
+    if (!box) return;
+    if (!d.items.length) {
+      box.innerHTML = '<div class="muted">还没有消息，先打个招呼吧</div>';
+    } else {
+      box.innerHTML = d.items.map(m => {
+        const mine = m.from_user_id === d.me;
+        return `<div style="display:flex;justify-content:${mine ? 'flex-end' : 'flex-start'};margin:6px 0">
+          <div style="max-width:76%;background:${mine ? 'var(--pri)' : '#fff'};color:${mine ? '#fff' : 'var(--ink)'};
+                      border:1px solid ${mine ? 'var(--pri)' : 'var(--line)'};border-radius:12px;padding:8px 12px;font-size:13px">
+            ${!mine ? `<div style="font-size:11px;opacity:.7;margin-bottom:2px">${m.sender_company || ''} ${m.sender_name || ''}</div>` : ''}
+            ${m.body}
+            <div style="font-size:10.5px;opacity:.6;margin-top:3px;text-align:right">${(m.created_at || '').toString().replace('T', ' ').slice(5, 16)}</div>
+          </div></div>`;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+    const hint = $('chatHint');
+    if (hint) hint.textContent = d.total + ' 条消息';
+  } catch (e) { /* 忽略 */ }
+}
+
+window.sendChat = async dealId => {
+  const input = $('chatInput');
+  const body = input.value.trim();
+  if (!body) return;
+  input.value = '';
+  await api('/api/chat/' + dealId, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ body })
+  });
+  await loadChat(dealId);
+};
+
+/* 会话轮询：进入对接时启动，切页停止 */
+function startChatPolling(dealId) {
+  clearInterval(_chatTimer);
+  if (!dealId) return;
+  _chatTimer = setInterval(() => {
+    if (_currentView === 'inbox' && _openDealId === dealId) loadChat(dealId);
+  }, 5000);
+}
 
 window.setStatus = async (id, st) => {
   await api(`/api/deals/${id}/status`, {
@@ -727,8 +795,9 @@ window.openCompany = async id => {
       ${c.claimed ? '<tr><td class="muted">认领状态</td><td><span class="pill ok">已被企业认领</span></td></tr>' : '<tr><td class="muted">认领状态</td><td><span class="pill warn">待认领</span></td></tr>'}
     </tbody></table>
     <div class="row" style="margin-top:14px">
+      <button class="btn primary" onclick="contactCompany(${c.id}, '${(c.name || '').replace(/'/g, '')}')">联系这家企业</button>
       <button class="btn" onclick="aiProfile(${id})">生成 AI 画像</button>
-      ${c.claimed ? '' : `<button class="btn primary" onclick="claimCompany(${c.id})">我是这家企业，认领</button>`}
+      ${c.claimed ? '' : `<button class="btn" onclick="claimCompany(${c.id})">我是这家企业，认领</button>`}
     </div>
     <div id="aiBox"></div>`;
   $('favBtn').onclick = () => toggleFav(id, $('favBtn'));
@@ -1158,8 +1227,10 @@ $('qSubmit').onclick = async () => {
   };
   try {
     await api('/api/quotes', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
-    toast('报价已提交'); $('qmask').classList.remove('show');
-    viewQuotes();
+    toast('报价已提交，正在跳转比价页…'); $('qmask').classList.remove('show');
+    await navTo('quotes');
+    $('qDemand').value = String(_quoteDemand);
+    await loadQuoteBoard();
   } catch (e) { toast('报价失败：' + e.message); }
 };
 
@@ -1209,7 +1280,8 @@ window.selectQuote = async qid => {
   try {
     const r = await api('/api/quotes/' + qid + '/select', { method: 'POST' });
     toast(`已成交：${r.deal_no} / 合同 ${r.contract_no}`);
-    loadQuoteBoard(); viewQuotes();
+    await navTo('deals', { contract: r.contract_id });
+    await openContract(r.contract_id);
   } catch (e) { toast('选定失败：' + e.message); }
 };
 
@@ -1276,6 +1348,64 @@ window.signDelivery = async (did, cid, remain) => {
 $('cClose').onclick = () => $('cmask').classList.remove('show');
 $('cmask').onclick = e => { if (e.target === $('cmask')) $('cmask').classList.remove('show'); };
 
+/* ---------- 跳转与状态 Tab ---------- */
+function navTo(view, params = {}) {
+  const q = new URLSearchParams(Object.assign({ view }, params));
+  history.replaceState(null, '', '/app?' + q.toString());
+  return gotoView(view);
+}
+
+document.querySelectorAll('#dTabs .tab').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('#dTabs .tab').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    $('dfilter').value = b.dataset.st;
+    viewInbox();
+  };
+});
+
+/* 未读消息角标 */
+async function refreshUnread() {
+  try {
+    const t = await api('/api/chat/threads');
+    const btn = Array.from(document.querySelectorAll('#menu button')).find(x => x.textContent.includes('对接消息'));
+    if (!btn) return;
+    let badge = btn.querySelector('.badge');
+    if (!t.unread) { if (badge) badge.remove(); return; }
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.style.cssText = 'margin-left:auto;background:#ef4444;color:#fff;border-radius:99px;font-size:11px;padding:1px 7px';
+      btn.appendChild(badge);
+    }
+    badge.textContent = t.unread;
+  } catch (e) { /* ignore */ }
+}
+setInterval(refreshUnread, 30000);
+refreshUnread();
+
+/* 联系这家企业：以我方为买方，对方为供应商，直接建对接并跳转 */
+window.contactCompany = async (cid, name) => {
+  try {
+    const me = await api('/api/accounts/me');
+    if (!me.company_id) { toast('当前账号未绑定企业，无法发起对接'); return; }
+    if (me.company_id === cid) { toast('这是你自己的企业'); return; }
+    const r = await api('/api/deals', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        title: `对接：${me.company ? me.company.name : '我方'} → ${name}`,
+        buyer_company_id: me.company_id,
+        supplier_company_id: cid
+      })
+    });
+    $('mask').classList.remove('show');
+    toast('已创建对接 ' + r.deal_no);
+    await navTo('inbox', { deal: r.id });
+    await openDeal(r.id);
+    refreshUnread();
+  } catch (e) { toast('发起失败：' + e.message); }
+};
+
 /* ---------- 路由 ---------- */
 const titles = {dashboard:'概览', inbox:'对接消息', companies:'企业库', matching:'智能匹配', breakdown:'需求拆解', deals:'业务合同', finance:'财务台账', team:'团队与权限', me:'我的空间', quotes:'报价比价'};
 const renderers = {dashboard: viewDashboard, inbox: viewInbox, companies: searchCompanies,
@@ -1306,9 +1436,17 @@ $('fReset').onclick = () => {
 ['fOem', 'fSample'].forEach(id => $(id).addEventListener('change', searchCompanies));
 ['fLead', 'fMoq'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') searchCompanies(); }));
 initCompanies();
-/* 回到上次停留的页面（切换账号后也不会跳回概览） */
-const lastView = (() => { try { return localStorage.getItem('app_view') || 'dashboard'; } catch (e) { return 'dashboard'; } })();
-gotoView(lastView, false);
+/* 启动路由：URL 参数优先（?view=&deal=&contract=&demand=），否则回到上次停留页面 */
+(async () => {
+  const q = new URLSearchParams(location.search);
+  const view = q.get('view') || (() => { try { return localStorage.getItem('app_view') || 'dashboard'; } catch (e) { return 'dashboard'; } })();
+  await gotoView(view, false);
+  if (q.get('deal')) { await openDeal(+q.get('deal')); }
+  else if (q.get('contract')) { await openContract(+q.get('contract')); }
+  else if (q.get('demand')) {
+    if ($('qDemand')) { $('qDemand').value = q.get('demand'); await loadQuoteBoard(); }
+  }
+})();
 </script>
 </body>
 </html>
