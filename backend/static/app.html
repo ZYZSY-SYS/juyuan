@@ -152,6 +152,7 @@
       <div class="grp">资源</div>
       <button data-view="companies"><span class="dot"></span>企业库</button>
       <button data-nav="/wall" onclick="location.href='/wall'"><span class="dot"></span>需求墙 / 广告位</button>
+      <button data-view="publish"><span class="dot"></span>批量发布</button>
       <div class="grp">管理</div>
       <button data-view="team"><span class="dot"></span>团队与权限</button>
       <div class="grp">我的</div>
@@ -227,6 +228,55 @@
         <div id="qBoard" class="muted">选择一条需求，查看供应商报价</div>
       </div>
       <div class="card"><h3>我的报价</h3><div id="qMine" class="muted">加载中…</div></div>
+    </div>
+
+    <!-- 批量发布（AI 拆分 / 表格导入） -->
+    <div id="v-publish" class="hide">
+      <div class="card">
+        <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
+          <button class="tab on" id="pubTabAi">AI / 一句话拆分</button>
+          <button class="tab" id="pubTabCsv">表格导入</button>
+          <span class="muted" id="pubHint" style="margin-left:auto"></span>
+        </div>
+      </div>
+
+      <div id="pubAi">
+        <div class="card">
+          <h3>把一段话拆成多条需求/广告</h3>
+          <p class="muted" style="margin:0 0 10px">可以一次写多条，用换行或句号分隔；系统按“求购/找/需要”识别需求，按“供应/承接/可做”识别广告。</p>
+          <textarea id="pubText" placeholder="例：
+我们需要采购 10000mAh 聚合物电芯，月需 30 万只；
+另外找注塑模具厂做充电宝外壳，月 5 万套。
+我们厂可以承接 PCB 贴片代工，500 片起订；
+也提供跨境物流东南亚专线服务。" style="width:100%;min-height:110px;padding:11px;border:1px solid #d6dfeb;border-radius:10px;font:inherit"></textarea>
+          <div class="row" style="margin-top:10px">
+            <button class="btn primary" id="pubParse">AI 拆分成多条</button>
+            <button class="btn" id="pubClear">清空</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>草稿（可改后一次性发布）</h3>
+          <div id="pubDrafts" class="muted">还没有草稿</div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn primary" id="pubBulk">全部发布</button>
+            <label class="muted"><input type="checkbox" id="pubAll" checked> 全选</label>
+          </div>
+        </div>
+      </div>
+
+      <div id="pubCsv" class="hide">
+        <div class="card">
+          <h3>表格批量导入</h3>
+          <p class="muted" style="margin:0 0 10px">CSV 表头：类型,标题,内容,分类,地区,预算（类型填“需求”或“广告”）</p>
+          <div class="row" style="gap:10px;flex-wrap:wrap">
+            <label class="btn primary" style="cursor:pointer;margin:0">选择 CSV 文件
+              <input type="file" id="pubFile" accept=".csv,text/csv" style="display:none">
+            </label>
+            <button class="btn" id="pubTpl">下载模板</button>
+            <span class="muted" id="pubCsvHint"></span>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- 企业主页（电商店铺式） -->
@@ -319,7 +369,13 @@
             <input id="mPass" placeholder="初始密码≥6位" style="width:150px">
           </div>
           <div class="row" id="mPerms" style="margin-top:10px;gap:14px;flex-wrap:wrap"></div>
-          <div class="row" style="margin-top:12px"><button class="btn" id="mAdd">添加员工</button></div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" id="mAdd">添加员工</button>
+            <label class="btn ghost" style="cursor:pointer;margin:0">批量导入 CSV
+              <input type="file" id="memFile" accept=".csv,text/csv" style="display:none">
+            </label>
+          </div>
+          <p class="muted" style="margin:8px 0 0">CSV 表头：姓名,手机号,密码,权限（权限用分号分隔，如 view;publish）</p>
         </div>
       </div>
       <div class="card"><h3>企业资料</h3><div id="companyBox" class="muted">加载中…</div></div>
@@ -472,7 +528,7 @@ $('quickSwitch').onchange = async e => {
   localStorage.setItem('dsh_user', JSON.stringify(d.user));
   // 保留原来的功能分区；但"企业主页/沟通"依赖具体记录 id，换号后无权访问，
   // 这类页面回退到对应列表，避免停在空白页
-  const KEEPABLE = ['dashboard', 'companies', 'quotes', 'matching', 'breakdown', 'deals', 'finance', 'inbox'];
+  const KEEPABLE = ['dashboard', 'companies', 'quotes', 'matching', 'breakdown', 'deals', 'finance', 'inbox', 'me', 'team', 'publish'];
   let keep = 'dashboard';
   try { keep = localStorage.getItem('app_view') || 'dashboard'; } catch (err) { keep = 'dashboard'; }
   if (!KEEPABLE.includes(keep)) keep = 'dashboard';
@@ -1459,12 +1515,32 @@ async function refreshUnread() {
 setInterval(refreshUnread, 30000);
 refreshUnread();
 
-/* 联系这家企业：以我方为买方，对方为供应商，直接建对接并跳转 */
+/* 联系这家企业：已有对接就直接进对话，没有才新建 */
 window.contactCompany = async (cid, name) => {
   try {
     const me = await api('/api/accounts/me');
     if (!me.company_id) { toast('当前账号未绑定企业，无法发起对接'); return; }
     if (me.company_id === cid) { toast('这是你自己的企业'); return; }
+
+    let dealId = null;
+    try {
+      const deals = await api('/api/deals');
+      const exist = deals.find(x => {
+        const pair = [x.buyer_company_id, x.supplier_company_id];
+        return pair.includes(cid) && pair.includes(me.company_id);
+      });
+      if (exist) dealId = exist.id;
+    } catch (e) { /* 忽略，走新建 */ }
+
+    if (dealId) {
+      $('mask').classList.remove('show');
+      toast('正在打开与对方的对话…');
+      await navTo('chat', { deal: dealId });
+      await viewChat(dealId);
+      refreshUnread();
+      return;
+    }
+
     const r = await api('/api/deals', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
@@ -1734,24 +1810,138 @@ window.sendChat2 = async () => {
 $('chatSend2').onclick = window.sendChat2;
 $('chatInput2').addEventListener('keydown', e => { if (e.key === 'Enter') window.sendChat2(); });
 
+/* ---------- 批量发布 ---------- */
+let _drafts = [];
+async function viewPublish() {
+  $('pubHint').textContent = '管理员发布即上线，其他角色待审核';
+}
+
+$('pubTabAi').onclick = () => {
+  $('pubTabAi').classList.add('on'); $('pubTabCsv').classList.remove('on');
+  $('pubAi').classList.remove('hide'); $('pubCsv').classList.add('hide');
+};
+$('pubTabCsv').onclick = () => {
+  $('pubTabCsv').classList.add('on'); $('pubTabAi').classList.remove('on');
+  $('pubCsv').classList.remove('hide'); $('pubAi').classList.add('hide');
+};
+$('pubClear').onclick = () => { $('pubText').value = ''; _drafts = []; renderDrafts(); };
+
+$('pubParse').onclick = async () => {
+  const text = $('pubText').value.trim();
+  if (text.length < 4) { toast('先写点内容'); return; }
+  $('pubHint').textContent = '解析中…';
+  try {
+    const r = await api('/api/publish/parse', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ text, default_type: '需求' })
+    });
+    _drafts = r.items;
+    $('pubHint').textContent = `拆出 ${r.count} 条 · ${r.degraded ? '规则拆分（未接大模型）' : '大模型拆分'}`;
+    renderDrafts();
+  } catch (e) { $('pubHint').textContent = ''; toast('解析失败：' + e.message); }
+};
+
+function renderDrafts() {
+  const box = $('pubDrafts');
+  if (!_drafts.length) { box.innerHTML = '<p class="muted">还没有草稿</p>'; box.classList.add('muted'); return; }
+  box.classList.remove('muted');
+  box.innerHTML = `<table><thead><tr><th style="width:36px">选</th><th>类型</th><th>标题</th><th>分类</th><th>地区</th><th>预算</th></tr></thead><tbody>` +
+    _drafts.map((d, i) => `<tr>
+      <td><input type="checkbox" data-i="${i}" checked></td>
+      <td><select data-i="${i}" data-f="type" style="padding:4px 6px">
+        <option ${d.type === '需求' ? 'selected' : ''}>需求</option>
+        <option ${d.type === '广告' ? 'selected' : ''}>广告</option></select></td>
+      <td><input data-i="${i}" data-f="title" value="${(d.title || '').replace(/"/g, '&quot;')}" style="width:100%;padding:5px 8px;border:1px solid #d6dfeb;border-radius:7px"></td>
+      <td><input data-i="${i}" data-f="category" value="${d.category || ''}" style="width:90px;padding:5px 8px;border:1px solid #d6dfeb;border-radius:7px"></td>
+      <td><input data-i="${i}" data-f="region" value="${d.region || ''}" style="width:80px;padding:5px 8px;border:1px solid #d6dfeb;border-radius:7px"></td>
+      <td><input data-i="${i}" data-f="budget" value="${d.budget || ''}" style="width:110px;padding:5px 8px;border:1px solid #d6dfeb;border-radius:7px"></td>
+    </tr>`).join('') + '</tbody></table>';
+
+  box.querySelectorAll('input[data-f],select[data-f]').forEach(el => {
+    el.onchange = () => { _drafts[+el.dataset.i][el.dataset.f] = el.value; };
+  });
+  box.querySelectorAll('input[data-i][type=checkbox]').forEach(el => {
+    el.onchange = () => { _drafts[+el.dataset.i]._skip = !el.checked; };
+  });
+}
+
+$('pubBulk').onclick = async () => {
+  const items = _drafts.filter(d => !d._skip && (d.title || '').trim().length >= 2)
+    .map(d => ({ type: d.type, title: d.title.trim(), content: d.content || null,
+                 category: d.category || null, region: d.region || null, budget: d.budget || null }));
+  if (!items.length) { toast('没有可发布的草稿'); return; }
+  try {
+    const r = await api('/api/publish/bulk', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ items })
+    });
+    toast(r.hint || `已发布 ${r.count} 条`);
+    _drafts = []; renderDrafts(); $('pubText').value = '';
+  } catch (e) { toast('发布失败：' + e.message); }
+};
+
+$('pubTpl').onclick = () => {
+  const csv = '类型,标题,内容,分类,地区,预算\n需求,找包装厂做彩盒,四色印刷带烫金,包装,广东,3-5元/套\n广告,义乌饰品一件代发,3000+SKU 48小时出仓,小商品,浙江,\n';
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '批量发布模板.csv';
+  a.click();
+};
+
+$('pubFile').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const fd = new FormData();
+  fd.append('file', f);
+  $('pubCsvHint').textContent = '上传中…';
+  try {
+    const r = await fetch('/api/publish/import', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: fd
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+    $('pubCsvHint').textContent = `导入 ${d.count} 条（${d.status}）` + (d.errors && d.errors.length ? ' · ' + d.errors.join('；') : '');
+    toast(`已导入 ${d.count} 条`);
+  } catch (err) { $('pubCsvHint').textContent = '导入失败：' + err.message; }
+  e.target.value = '';
+});
+
 /* ---------- 路由 ---------- */
-const titles = {dashboard:'概览', inbox:'对接消息', companies:'企业库', matching:'智能匹配', breakdown:'需求拆解', deals:'业务合同', finance:'财务台账', team:'团队与权限', me:'我的空间', quotes:'报价比价', company:'企业主页', chat:'沟通'};
+const titles = {dashboard:'概览', inbox:'对接消息', companies:'企业库', matching:'智能匹配', breakdown:'需求拆解', deals:'业务合同', finance:'财务台账', team:'团队与权限', me:'我的空间', quotes:'报价比价', company:'企业主页', chat:'沟通', publish:'批量发布'};
 const renderers = {dashboard: viewDashboard, inbox: viewInbox, companies: searchCompanies,
                    matching: viewMatching, breakdown: viewBreakdown, deals: viewContracts, finance: viewFinance, team: viewTeam, me: viewMe, quotes: viewQuotes,
                    company: () => viewCompany(_targetCid || (_coCur ? _coCur.id : 0) || 0),
-                   chat: () => viewChat(_targetDeal || _curDeal)};
+                   chat: () => viewChat(_targetDeal || _curDeal), publish: viewPublish};
 let _currentView = null;
 async function gotoView(v, remember = true) {
   if (!renderers[v]) v = 'dashboard';
   _currentView = v;
   document.querySelectorAll('#menu button').forEach(x => x.classList.toggle('active', x.dataset.view === v));
-  ['dashboard','inbox','companies','matching','breakdown','deals','finance','team','me','quotes','company','chat']
+  ['dashboard','inbox','companies','matching','breakdown','deals','finance','team','me','quotes','company','chat','publish']
     .forEach(k => $('v-' + k).classList.toggle('hide', k !== v));
   $('title').textContent = titles[v];
   if (remember) { try { localStorage.setItem('app_view', v); } catch (e) {} }
   await renderers[v]();
 }
-$('mClose').onclick = () => $('mask').classList.remove('show');
+
+/* 批量导入员工 */
+$('memFile') && $('memFile').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const fd = new FormData();
+  fd.append('file', f);
+  try {
+    const r = await fetch('/api/accounts/members/import', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: fd
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || ('HTTP ' + r.status));
+    toast(`已添加 ${d.count} 名员工` + (d.errors.length ? ' · ' + d.errors.join('；') : ''));
+    viewTeam();
+  } catch (err) { toast('导入失败：' + err.message); }
+  e.target.value = '';
+});
+mClose.onclick = () => $('mask').classList.remove('show');
 $('mask').onclick = e => { if (e.target === $('mask')) $('mask').classList.remove('show'); };
 document.querySelectorAll('#menu button[data-view]').forEach(b => {
   b.onclick = () => gotoView(b.dataset.view);

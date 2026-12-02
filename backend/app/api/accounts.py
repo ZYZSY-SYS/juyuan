@@ -367,3 +367,60 @@ async def import_companies(file: UploadFile = File(...),
     db.commit()
     return {"added": added, "updated": updated, "skipped": skipped,
             "total_rows": len(rows), "errors": errors}
+
+@router.post("/members/import", status_code=201)
+async def import_members(file: UploadFile = File(...), user: User = Depends(current_user),
+                         db: Session = Depends(get_db)):
+    """表格批量添加员工：CSV（表头：姓名,手机号,密码,权限）权限用分号分隔"""
+    if not user.company_id:
+        raise HTTPException(422, "当前账号未绑定企业")
+    if not getattr(user, "is_owner", 0):
+        raise HTTPException(403, "只有企业负责人可以批量添加员工")
+    raw = await file.read()
+    if len(raw) > 2 * 1024 * 1024:
+        raise HTTPException(422, "文件过大（上限 2MB）")
+    text_data = None
+    for enc in ("utf-8-sig", "gbk", "utf-8"):
+        try:
+            text_data = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    if text_data is None:
+        raise HTTPException(422, "无法识别编码，请存为 UTF-8/GBK 的 CSV")
+    rows = list(csv.DictReader(io.StringIO(text_data)))
+    if not rows:
+        raise HTTPException(422, "表格里没有数据行")
+
+    added, errors = [], []
+    for i, row in enumerate(rows, 2):
+        name = (row.get("姓名") or row.get("name") or "").strip()
+        phone = (row.get("手机号") or row.get("phone") or "").strip()
+        pwd = (row.get("密码") or row.get("password") or "").strip()
+        perms_raw = (row.get("权限") or row.get("perms") or "view;publish").strip()
+        if not name or not re.fullmatch(r"1\d{10}", phone):
+            if len(errors) < 5:
+                errors.append(f"第 {i} 行：姓名或手机号不合法")
+            continue
+        if len(pwd) < 6:
+            pwd = phone[-6:]
+        perms = [p.strip() for p in re.split(r"[;；,，\s]+", perms_raw) if p.strip()]
+        perms = [p for p in perms if p in PERM_LABELS] or ["view", "publish"]
+        if db.execute(text("SELECT id FROM users WHERE username=:u"), {"u": phone}).scalar():
+            if len(errors) < 5:
+                errors.append(f"第 {i} 行：手机号 {phone} 已存在")
+            continue
+        try:
+            db.execute(text("""INSERT INTO users(username,password_hash,real_name,role_code,
+                               company_id,company_role,is_owner,perms)
+                               VALUES (:u,:p,:rn,'sales',:c,'member',0,:perms)"""),
+                       {"u": phone, "p": hash_password(pwd), "rn": name,
+                        "c": user.company_id, "perms": ",".join(perms)})
+            added.append(phone)
+        except Exception as exc:
+            if len(errors) < 5:
+                errors.append(f"第 {i} 行：{str(exc)[:60]}")
+    db.execute(text("INSERT INTO audit_logs(user_id, action, detail) VALUES (:u,'member.import',:d)"),
+               {"u": user.id, "d": f"import {len(added)} members"[:300]})
+    db.commit()
+    return {"count": len(added), "users": added, "errors": errors, "total_rows": len(rows)}

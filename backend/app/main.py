@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .api import accounts, auth, breakdown, business, chat, companies, customers, insight, matching, posts, profile, quotes
+from .api import accounts, auth, breakdown, business, chat, companies, customers, insight, matching, posts, profile, publish, quotes
 from .core.config import settings
 
 import pathlib
@@ -26,6 +26,7 @@ app.include_router(accounts.router)
 app.include_router(profile.router)
 app.include_router(quotes.router)
 app.include_router(chat.router)
+app.include_router(publish.router)
 
 
 @app.get("/api/health", tags=["system"])
