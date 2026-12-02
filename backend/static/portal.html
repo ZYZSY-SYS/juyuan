@@ -5,174 +5,269 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>聚源 · 企业资源撮合平台</title>
 <style>
-  :root{--ink:#0b1220;--sub:#5b6b82;--line:#e6ebf2;--pri:#1d4ed8;--acc:#0ea5e9;--soft:#f7f9fc}
+  /* ===== 配色：三套，靠 data-palette 切换 ===== */
+  :root{
+    --ink:#0a1018; --ink2:#26313f; --sub:#5d6b7d; --line:#e8edf4;
+    --bg:#ffffff; --soft:#f7f9fc;
+    --accent:#1d4ed8; --accent2:#38bdf8;
+    --glow:rgba(29,78,216,.14);
+  }
+  [data-palette="jade"]{
+    --accent:#0f766e; --accent2:#34d399;
+    --glow:rgba(15,118,110,.14);
+  }
+  [data-palette="amber"]{
+    --accent:#b45309; --accent2:#f59e0b;
+    --glow:rgba(180,83,9,.14);
+  }
   *{box-sizing:border-box}
-  body{margin:0;font:16px/1.75 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:#fff;overflow-x:hidden}
+  html{scroll-behavior:smooth}
+  body{margin:0;font:16px/1.75 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--bg);overflow-x:hidden}
   a{color:inherit;text-decoration:none}
-  .wrap{max-width:1200px;margin:0 auto;padding:0 26px}
+  .wrap{max-width:1220px;margin:0 auto;padding:0 28px}
+  .eyebrow{font-size:12px;letter-spacing:3.5px;color:var(--accent);font-weight:700;margin:0 0 16px}
+  h2.big{font-size:40px;line-height:1.22;margin:0 0 16px;letter-spacing:-1px}
+  p.lead{color:var(--sub);max-width:660px;font-size:17px;margin:0 0 44px}
+  section{padding:112px 0}
+  .muted{color:var(--sub);font-size:13.5px}
 
-  /* 顶栏 */
-  header{position:fixed;top:0;left:0;right:0;z-index:30;background:rgba(255,255,255,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-  header .wrap{height:70px;display:flex;align-items:center;gap:30px}
-  .logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.4px}
-  .logo i{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--pri),var(--acc));display:inline-block}
-  nav{margin-left:auto;display:flex;gap:26px;font-size:14.5px;color:#334155}
-  nav a:hover{color:var(--pri)}
-  .btn{border:1px solid #cfd9e6;background:#fff;color:var(--ink);padding:9px 18px;border-radius:9px;cursor:pointer;font:inherit}
-  .btn:hover{border-color:var(--pri);color:var(--pri)}
-  .btn.primary{background:var(--pri);border-color:var(--pri);color:#fff}
-  .btn.primary:hover{background:#1a43bd;color:#fff}
-  .btn.lg{padding:14px 30px;font-size:16px;border-radius:11px}
+  /* 顶部工具条 */
+  .topbar{border-bottom:1px solid var(--line);background:var(--soft);font-size:12.5px;color:var(--sub)}
+  .topbar .wrap{display:flex;justify-content:space-between;align-items:center;height:40px}
+  .topbar a{margin-right:20px}
+  .topbar a:hover{color:var(--accent)}
+  .palette{display:flex;gap:7px;align-items:center}
+  .palette i{width:13px;height:13px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:.2s}
+  .palette i:hover{transform:scale(1.15)}
+  .palette i.on{border-color:var(--ink2)}
+
+  /* 主导航 */
+  header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  header .wrap{height:72px;display:flex;align-items:center;gap:34px}
+  .logo{display:flex;align-items:center;gap:11px;font-weight:700;font-size:17.5px;letter-spacing:.2px}
+  .logo i{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:inline-block;box-shadow:0 6px 16px var(--glow)}
+  nav{margin-left:auto;display:flex;gap:28px;font-size:15px;color:var(--ink2)}
+  nav a{position:relative;padding:4px 0}
+  nav a:after{content:"";position:absolute;left:0;right:100%;bottom:0;height:2px;background:var(--accent);transition:.25s}
+  nav a:hover{color:var(--accent)}
+  nav a:hover:after{right:0}
+  .btn{border:1px solid #cfd9e6;background:#fff;color:var(--ink);padding:10px 20px;border-radius:10px;cursor:pointer;font:inherit;transition:.2s}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 8px 22px var(--glow)}
+  .btn.primary:hover{filter:brightness(1.08);color:#fff}
+  .btn.lg{padding:15px 34px;font-size:16px;border-radius:12px}
 
   /* Hero */
-  .hero{min-height:100vh;display:flex;align-items:center;position:relative;
-        background:radial-gradient(1200px 520px at 75% 12%,#e2ecff 0%,transparent 62%),
-                   radial-gradient(800px 400px at 10% 0%,#eff6ff 0%,transparent 58%),#fff}
-  .hero .wrap{padding-top:70px}
-  .hero h1{font-size:56px;line-height:1.15;margin:0 0 22px;letter-spacing:-1.2px}
-  .hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--pri),var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}
-  .hero p{max-width:560px;color:var(--sub);font-size:18px;margin:0 0 34px}
+  .hero{position:relative;min-height:92vh;display:flex;align-items:center;overflow:hidden;
+        background:radial-gradient(1100px 520px at 78% 8%, var(--glow) 0%, transparent 62%),
+                   radial-gradient(760px 380px at 6% 0%, #f0f6ff 0%, transparent 58%), #fff}
+  .blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.35;pointer-events:none}
+  .b1{width:420px;height:420px;background:var(--accent2);top:-120px;right:6%;animation:float 16s ease-in-out infinite}
+  .b2{width:320px;height:320px;background:var(--accent);bottom:-90px;left:4%;animation:float 20s ease-in-out infinite reverse}
+  @keyframes float{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(-28px,26px,0)}}
+  .hero .wrap{position:relative;padding-top:72px}
+  .hero h1{font-size:60px;line-height:1.14;margin:0 0 24px;letter-spacing:-1.6px;font-weight:800}
+  .hero h1 em{font-style:normal;background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{max-width:580px;color:var(--sub);font-size:18.5px;margin:0 0 38px}
   .hero .cta{display:flex;gap:14px;flex-wrap:wrap}
-  .scroll-hint{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);color:#94a3b8;font-size:12px;letter-spacing:2px}
-  .scroll-hint:after{content:"";display:block;width:1px;height:34px;background:linear-gradient(#94a3b8,transparent);margin:8px auto 0}
-
-  /* 通用 section */
-  section{padding:110px 0}
-  .eyebrow{font-size:12.5px;letter-spacing:3px;color:var(--pri);font-weight:700;margin:0 0 14px}
-  h2.big{font-size:38px;line-height:1.3;margin:0 0 18px;letter-spacing:-.6px}
-  p.lead{color:var(--sub);max-width:680px;margin:0 0 46px;font-size:16.5px}
-
-  /* 数字 */
-  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}
-  .stat{background:#fff;padding:34px 26px}
-  .stat b{display:block;font-size:44px;line-height:1;letter-spacing:-1px;font-variant-numeric:tabular-nums}
-  .stat span{color:var(--sub);font-size:13.5px}
-  @media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.hero h1{font-size:36px}}
+  .metrics{display:flex;gap:52px;margin-top:60px;flex-wrap:wrap}
+  .metric b{display:block;font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+  .metric span{color:var(--sub);font-size:13px;letter-spacing:.5px}
+  .scroll-hint{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);color:#9aa8b8;font-size:11px;letter-spacing:3px}
 
   /* 能力 */
-  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-  @media(max-width:900px){.cards{grid-template-columns:1fr}}
-  .card{border:1px solid var(--line);border-radius:16px;padding:30px;transition:.25s;background:#fff}
-  .card:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(11,18,32,.08)}
-  .card .k{font-size:12px;font-weight:700;color:var(--pri);letter-spacing:1.5px}
-  .card h3{font-size:20px;margin:10px 0 10px}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .card{border:1px solid var(--line);border-radius:18px;padding:32px;background:#fff;transition:.28s;position:relative;overflow:hidden}
+  .card:before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));opacity:0;transition:.3s}
+  .card:hover{transform:translateY(-5px);box-shadow:0 22px 48px rgba(10,16,24,.09)}
+  .card:hover:before{opacity:1}
+  .card .k{font-size:11.5px;font-weight:700;color:var(--accent);letter-spacing:2px}
+  .card h3{font-size:20px;margin:12px 0 10px}
   .card p{color:var(--sub);font-size:14.5px;margin:0}
+  .card ul{margin:14px 0 0;padding-left:17px;color:var(--sub);font-size:13.5px;line-height:1.9}
+
+  /* 数字 */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+  .stat{background:#fff;padding:38px 28px}
+  .stat b{display:block;font-size:48px;line-height:1;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+  .stat span{color:var(--sub);font-size:13px}
+
+  /* 流程 */
+  .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:0;position:relative}
+  .flow:before{content:"";position:absolute;top:26px;left:8%;right:8%;height:1px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .step{text-align:center;padding:0 12px;position:relative}
+  .step i{display:inline-flex;width:52px;height:52px;border-radius:50%;background:#fff;border:2px solid var(--accent);color:var(--accent);align-items:center;justify-content:center;font-weight:800;font-size:15px;margin-bottom:16px;position:relative;z-index:2}
+  .step b{display:block;font-size:16.5px;margin-bottom:6px}
+  .step span{color:var(--sub);font-size:13.5px;line-height:1.7}
 
   /* 时间线 */
-  .timeline{position:relative;padding-left:26px}
-  .timeline:before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--pri),transparent)}
-  .tl-item{position:relative;padding:0 0 34px 22px;opacity:0;transform:translateY(14px);transition:.6s}
-  .tl-item.in{opacity:1;transform:none}
-  .tl-item:before{content:"";position:absolute;left:-26px;top:8px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--pri)}
-  .tl-item b{display:block;font-size:17px}
-  .tl-item span{color:var(--sub);font-size:14px}
+  .timeline{position:relative;padding-left:24px}
+  .timeline:before{content:"";position:absolute;left:5px;top:8px;bottom:8px;width:2px;background:linear-gradient(var(--accent),var(--accent2),transparent)}
+  .tl{position:relative;padding:0 0 36px 24px;opacity:0;transform:translateY(16px);transition:.7s}
+  .tl.in{opacity:1;transform:none}
+  .tl:before{content:"";position:absolute;left:-24px;top:7px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--accent)}
+  .tl b{display:block;font-size:17.5px}
+  .tl span{color:var(--sub);font-size:14px}
 
   /* 区域 */
   .regions{display:flex;flex-wrap:wrap;gap:10px}
-  .chip{border:1px solid var(--line);border-radius:99px;padding:9px 16px;font-size:14px;color:#334155;background:#fff;opacity:0;transform:scale(.94);transition:.4s}
+  .chip{border:1px solid var(--line);border-radius:99px;padding:9px 17px;font-size:14px;background:#fff;opacity:0;transform:scale(.95);transition:.45s}
   .chip.in{opacity:1;transform:none}
-  .chip b{color:var(--pri);margin-left:6px}
+  .chip b{color:var(--accent);margin-left:7px}
+
+  /* CTA */
+  .cta-band{background:linear-gradient(100deg,var(--accent),var(--accent2));color:#fff;border-radius:22px;padding:52px 48px;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+  .cta-band h2{margin:0 0 8px;font-size:30px;letter-spacing:-.6px}
+  .cta-band p{margin:0;opacity:.88;font-size:15px}
+  .cta-band .btn{background:#fff;color:var(--accent);border-color:#fff;font-weight:600}
 
   /* 页脚 */
-  footer{border-top:1px solid var(--line);background:var(--soft);padding:60px 0 30px;color:var(--sub);font-size:13.5px}
-  footer .cols{display:grid;grid-template-columns:2fr 1fr 1fr;gap:30px;margin-bottom:34px}
-  footer h4{color:var(--ink);margin:0 0 10px;font-size:14px}
-  .copy{border-top:1px solid var(--line);padding-top:18px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  footer{border-top:1px solid var(--line);background:var(--soft);padding:64px 0 32px;color:var(--sub);font-size:13.5px}
+  footer .cols{display:grid;grid-template-columns:2.2fr 1fr 1fr 1fr;gap:32px;margin-bottom:38px}
+  footer h4{color:var(--ink);margin:0 0 12px;font-size:14px}
+  footer a{display:block;margin:7px 0}
+  footer a:hover{color:var(--accent)}
+  .copy{border-top:1px solid var(--line);padding-top:20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:12.5px}
 
   /* 登录 */
-  .mask{position:fixed;inset:0;background:rgba(11,18,32,.5);display:none;align-items:center;justify-content:center;z-index:60}
+  .mask{position:fixed;inset:0;background:rgba(10,16,24,.52);display:none;align-items:center;justify-content:center;z-index:60}
   .mask.show{display:flex}
-  .modal{background:#fff;border-radius:16px;padding:30px;width:390px;max-width:92vw}
+  .modal{background:#fff;border-radius:18px;padding:32px;width:396px;max-width:92vw}
   .modal h3{margin:0 0 6px}
-  .modal p.s{margin:0 0 20px;color:var(--sub);font-size:13.5px}
+  .modal p.s{margin:0 0 22px;color:var(--sub);font-size:13.5px}
   .modal label{display:block;font-size:12.5px;color:var(--sub);margin:14px 0 6px}
-  .modal input{width:100%;padding:12px;border:1px solid #d6dfeb;border-radius:10px;font:inherit}
-  .modal .row{display:flex;gap:10px;margin-top:22px}
+  .modal input{width:100%;padding:12px 13px;border:1px solid #d6dfeb;border-radius:11px;font:inherit}
+  .modal .row{display:flex;gap:10px;margin-top:24px}
   .modal .row .btn{flex:1}
   .err{color:#dc2626;font-size:12.5px;margin-top:10px;min-height:16px}
+
+  @media(max-width:960px){
+    .cards,.stats,.flow{grid-template-columns:1fr 1fr}
+    .flow:before{display:none}
+    .hero h1{font-size:38px}
+    footer .cols{grid-template-columns:1fr 1fr}
+  }
 </style>
 </head>
-<body>
+<body data-palette="ocean">
+
+<div class="topbar"><div class="wrap">
+  <div><a href="#ability">平台能力</a><a href="#flow">服务流程</a><a href="#scale">数据规模</a><a href="#region">区域覆盖</a></div>
+  <div class="palette">
+    <span class="muted" style="margin-right:6px">配色</span>
+    <i data-p="ocean" class="on" style="background:#1d4ed8"></i>
+    <i data-p="jade" style="background:#0f766e"></i>
+    <i data-p="amber" style="background:#b45309"></i>
+  </div>
+</div></div>
 
 <header><div class="wrap">
-  <div class="logo"><i></i>聚源</div>
+  <div class="logo"><i></i>聚源 · 企业资源撮合平台</div>
   <nav>
     <a href="#ability">平台能力</a>
-    <a href="#scale">数据规模</a>
+    <a href="#flow">服务流程</a>
     <a href="#timeline">发展历程</a>
     <a href="#region">区域覆盖</a>
   </nav>
-  <button class="btn" id="loginBtn" style="margin-left:8px">登录</button>
+  <button class="btn" id="loginBtn">登录</button>
 </div></header>
 
-<!-- 首屏 -->
-<div class="hero"><div class="wrap">
-  <h1>让企业的<em>资源</em>与<em>需求</em><br>在同一个工作台上相遇</h1>
-  <p>整合资源、梳理需求、智能匹配、跟进对接、结算账款——一套系统跑完企业服务全流程。</p>
-  <div class="cta">
-    <button class="btn primary lg" id="ctaLogin">登录进入工作台</button>
-    <a class="btn lg" href="#ability">了解平台能力</a>
+<section class="hero">
+  <div class="blob b1"></div><div class="blob b2"></div>
+  <div class="wrap">
+    <h1>让企业的<em>资源</em>与<em>需求</em><br>在同一个工作台上相遇</h1>
+    <p>整合资源、拆解需求、智能匹配、跟进对接、结算账款——一套系统跑完企业服务全流程。</p>
+    <div class="cta">
+      <button class="btn primary lg" id="ctaLogin">登录进入工作台</button>
+      <a class="btn lg" href="#ability">了解平台能力</a>
+    </div>
+    <div class="metrics">
+      <div class="metric"><b data-count="210">0</b><span>企业样本</span></div>
+      <div class="metric"><b data-count="62">0</b><span>行业标签</span></div>
+      <div class="metric"><b data-count="31">0</b><span>数据表</span></div>
+      <div class="metric"><b data-count="8">0</b><span>业务模块</span></div>
+    </div>
   </div>
-  <div class="scroll-hint">SCROLL</div>
-</div></div>
+  <div class="scroll-hint">SCROLL ↓</div>
+</section>
 
-<!-- 能力 -->
 <section id="ability"><div class="wrap">
   <p class="eyebrow">WHAT WE DO</p>
   <h2 class="big">一个平台，解决三件事</h2>
-  <p class="lead">不是黄页，也不是又一个 Excel。把资源变成结构化数据，把对接变成可追溯的流程，把业务变成能对上的账。</p>
+  <p class="lead">不是黄页，也不是又一个 Excel。把资源变成结构化数据，把需求拆成采购清单，把对接变成可追溯的流程。</p>
   <div class="cards">
     <div class="card"><div class="k">01 / 整合</div><h3>资源与需求的结构化</h3>
-      <p>产能、渠道、资质、技术四类资源建模；需求拆成品类、数量、预算、时限四个可匹配字段。</p></div>
-    <div class="card"><div class="k">02 / 匹配</div><h3>五维打分，可解释</h3>
-      <p>品类、语义、区域、产能、时效五项加权，每条匹配给出理由，并能一键生成对接话术。</p></div>
+      <p>产能、渠道、资质、技术四类资源建模；企业一司多标签，一个词也能搜到它。</p>
+      <ul><li>210 家企业 · 9 大行业</li><li>拼音 / 错字 / 语义检索</li></ul></div>
+    <div class="card"><div class="k">02 / 拆解与匹配</div><h3>一句话生成采购清单</h3>
+      <p>输入"我要做充电宝"，自动拆成电芯、代工、物流等环节，并关联可对接企业。</p>
+      <ul><li>五维打分，理由可解释</li><li>大模型 / 规则模板双通道</li></ul></div>
     <div class="card"><div class="k">03 / 交付</div><h3>对接、合同、账款一条线</h3>
-      <p>对接记录带状态时间线；合同生成自动带出应收；收款登记后余额与逾期实时更新。</p></div>
+      <p>对接记录带状态时间线；合同自动带出应收；收款登记后余额与逾期实时更新。</p>
+      <ul><li>状态可追溯，责任到人</li><li>应收 / 已收 / 逾期看板</li></ul></div>
   </div>
 </div></section>
 
-<!-- 数据 -->
-<section id="scale" style="background:var(--soft);border-block:1px solid var(--line)"><div class="wrap">
+<section id="flow" style="background:var(--soft);border-block:1px solid var(--line)"><div class="wrap">
+  <p class="eyebrow">HOW IT WORKS</p>
+  <h2 class="big">从一句话到一笔回款</h2>
+  <p class="lead">四个环节，每一步都有数据落地，每一步都能被追溯。</p>
+  <div class="flow">
+    <div class="step"><i>01</i><b>需求拆解</b><span>一句话 → 采购清单<br>自动关联供应商</span></div>
+    <div class="step"><i>02</i><b>智能匹配</b><span>五维打分排序<br>生成对接话术</span></div>
+    <div class="step"><i>03</i><b>对接跟进</b><span>状态时间线<br>下一步与截止日</span></div>
+    <div class="step"><i>04</i><b>合同结算</b><span>合同生成应收<br>收款与逾期监控</span></div>
+  </div>
+</div></section>
+
+<section id="scale"><div class="wrap">
   <p class="eyebrow">BY THE NUMBERS</p>
   <h2 class="big">平台里已经有的数据</h2>
-  <p class="lead">企业样本取自公开信息，资源与需求为教学演示数据。</p>
+  <p class="lead">企业名称与行业地区取自公开信息；资源、需求、合同与账款为教学演示数据。</p>
   <div class="stats">
     <div class="stat"><b data-count="210">0</b><span>企业样本</span></div>
-    <div class="stat"><b data-count="9">0</b><span>覆盖行业</span></div>
-    <div class="stat"><b data-count="10">0</b><span>在供资源</span></div>
-    <div class="stat"><b data-count="8">0</b><span>采购需求</span></div>
+    <div class="stat"><b data-count="923">0</b><span>企业标签关系</span></div>
+    <div class="stat"><b data-count="20">0</b><span>意图词条</span></div>
+    <div class="stat"><b data-count="29">0</b><span>同义词对</span></div>
   </div>
 </div></section>
 
-<!-- 时间线 -->
-<section id="timeline"><div class="wrap">
+<section id="timeline" style="background:var(--soft);border-block:1px solid var(--line)"><div class="wrap">
   <p class="eyebrow">HOW WE GOT HERE</p>
   <h2 class="big">从一个想法到一条业务链</h2>
   <div class="timeline">
-    <div class="tl-item"><b>需求澄清</b><span>明确企业服务的三段：找对家、管对接、算清账</span></div>
-    <div class="tl-item"><b>数据建模</b><span>企业 / 资源 / 需求 / 匹配四张核心表，210 家企业入库</span></div>
-    <div class="tl-item"><b>匹配引擎</b><span>五维加权打分，语义层解决"同品类不同用途"的误判</span></div>
-    <div class="tl-item"><b>业务闭环</b><span>对接记录 + 状态时间线 + 合同 + 应收台账</span></div>
-    <div class="tl-item"><b>下一步</b><span>财务对账、AI 画像、区域产业分析</span></div>
+    <div class="tl"><b>需求澄清</b><span>明确企业服务的三段：找对家、管对接、算清账</span></div>
+    <div class="tl"><b>数据建模</b><span>企业 / 资源 / 需求 / 匹配 + 对接 / 合同 / 应收，31 张表</span></div>
+    <div class="tl"><b>匹配引擎</b><span>五维加权打分，语义层解决"同品类不同用途"的误判</span></div>
+    <div class="tl"><b>检索重构</b><span>多标签 + 拼音 + 错字容错 + 意图语义，一句话也能搜到</span></div>
+    <div class="tl"><b>需求拆解</b><span>一句话生成采购清单，逐项关联可对接企业</span></div>
+    <div class="tl"><b>业务闭环</b><span>对接时间线 → 合同 → 应收 → 收款 → 逾期监控</span></div>
   </div>
 </div></section>
 
-<!-- 区域 -->
-<section id="region" style="background:var(--soft);border-block:1px solid var(--line)"><div class="wrap">
+<section id="region"><div class="wrap">
   <p class="eyebrow">COVERAGE</p>
   <h2 class="big">覆盖的产业带</h2>
   <p class="lead">按省份统计的企业样本分布，登录后可查看明细并按行业筛选。</p>
   <div class="regions" id="regions"></div>
 </div></section>
 
+<div class="wrap" style="padding-bottom:80px">
+  <div class="cta-band">
+    <div><h2>现在就开始用</h2><p>演示账号 admin / Admin@123，登录后可见完整工作台</p></div>
+    <button class="btn lg" id="bandLogin">进入工作台</button>
+  </div>
+</div>
+
 <footer><div class="wrap">
   <div class="cols">
     <div>
-      <div class="logo" style="margin-bottom:12px"><i></i>聚源 · 企业资源撮合平台</div>
+      <div class="logo" style="margin-bottom:14px"><i></i>聚源 · 企业资源撮合平台</div>
       <p style="margin:0;max-width:420px">广东白云学院《基于Python的AI实践》课程项目。企业名称与行业地区取自公开信息；联系人、资源、需求、合同、账款均为教学演示数据。</p>
     </div>
-    <div><h4>平台</h4><a href="#ability">平台能力</a><a href="#scale">数据规模</a><a href="#region">区域覆盖</a></div>
-    <div><h4>使用</h4><a href="#" id="footLogin">登录</a><a href="/docs">接口文档</a></div>
+    <div><h4>平台</h4><a href="#ability">平台能力</a><a href="#flow">服务流程</a><a href="#scale">数据规模</a></div>
+    <div><h4>数据</h4><a href="#region">区域覆盖</a><a href="#timeline">发展历程</a><a href="/docs">接口文档</a></div>
+    <div><h4>使用</h4><a href="#" id="footLogin">登录</a><a href="/docs">开发接口</a></div>
   </div>
   <div class="copy"><span>© 2026 聚源平台 · 演示环境</span><span>数据仅供教学参考</span></div>
 </div></footer>
@@ -188,53 +283,63 @@
 
 <script>
 const $ = id => document.getElementById(id);
+const TOKEN_KEY = 'dsh_token';
+const hasToken = () => !!localStorage.getItem(TOKEN_KEY);
+
+/* 配色切换（记住选择） */
+const saved = localStorage.getItem('palette') || 'ocean';
+document.body.dataset.palette = saved;
+document.querySelectorAll('.palette i').forEach(el => {
+  el.classList.toggle('on', el.dataset.p === saved);
+  el.onclick = () => {
+    document.body.dataset.palette = el.dataset.p;
+    localStorage.setItem('palette', el.dataset.p);
+    document.querySelectorAll('.palette i').forEach(x => x.classList.toggle('on', x === el));
+  };
+});
 
 /* 登录 */
 const openLogin = () => $('mask').classList.add('show');
-$('loginBtn').onclick = openLogin;
-$('ctaLogin').onclick = openLogin;
-$('footLogin').onclick = e => { e.preventDefault(); openLogin(); };
+const go = () => hasToken() ? location.href = '/app' : openLogin();
+$('loginBtn').onclick = go; $('ctaLogin').onclick = go; $('bandLogin').onclick = go;
+$('footLogin').onclick = e => { e.preventDefault(); go(); };
 $('cancel').onclick = () => $('mask').classList.remove('show');
 $('mask').onclick = e => { if (e.target === $('mask')) $('mask').classList.remove('show'); };
+if (hasToken()) $('loginBtn').textContent = '进入工作台';
 $('ok').onclick = async () => {
   $('err').textContent = '';
   const r = await fetch('/api/auth/login', {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({username:$('u').value.trim(), password:$('p').value})
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({username: $('u').value.trim(), password: $('p').value})
   });
   if (!r.ok) { $('err').textContent = '账号或密码错误（演示：admin / Admin@123）'; return; }
   const d = await r.json();
-  localStorage.setItem('dsh_token', d.access_token);
+  localStorage.setItem(TOKEN_KEY, d.access_token);
   localStorage.setItem('dsh_user', JSON.stringify(d.user));
   location.href = '/app';
 };
-if (localStorage.getItem('dsh_token')) $('loginBtn').textContent = '进入工作台';
-$('loginBtn').onclick = () => localStorage.getItem('dsh_token') ? location.href='/app' : openLogin();
-$('ctaLogin').onclick = () => localStorage.getItem('dsh_token') ? location.href='/app' : openLogin();
 
-/* 数字滚动 */
-function animateCount(el){
-  const target = +el.dataset.count, dur = 1200, t0 = performance.now();
+/* 数字滚动 + 入场动画 */
+function countUp(el) {
+  const target = +el.dataset.count, dur = 1300, t0 = performance.now();
   const tick = t => {
     const p = Math.min(1, (t - t0) / dur);
-    el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+    el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))).toLocaleString('zh-CN');
     if (p < 1) requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
 }
 const io = new IntersectionObserver(es => es.forEach(e => {
   if (!e.isIntersecting) return;
-  const el = e.target;
-  if (el.dataset.count) animateCount(el);
-  el.classList.add('in');
-  io.unobserve(el);
-}), {threshold:.25});
-document.querySelectorAll('[data-count], .tl-item, .chip').forEach(el => io.observe(el));
+  if (e.target.dataset.count) countUp(e.target);
+  e.target.classList.add('in');
+  io.unobserve(e.target);
+}), {threshold: .22});
+document.querySelectorAll('[data-count], .tl, .chip').forEach(el => io.observe(el));
 
 /* 区域 */
 fetch('/api/companies/facets').then(r => r.json()).then(d => {
-  $('regions').innerHTML = d.provinces.map(p =>
-    `<span class="chip">${p.name}<b>${p.count}</b></span>`).join('');
+  $('regions').innerHTML = d.provinces.map(p => `<span class="chip">${p.name}<b>${p.count}</b></span>`).join('');
   document.querySelectorAll('.chip').forEach(el => io.observe(el));
 });
 </script>

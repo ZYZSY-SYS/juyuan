@@ -6,6 +6,11 @@
 <title>聚源 · 工作台</title>
 <style>
   :root{--ink:#0b1220;--sub:#5b6b82;--line:#e6ebf2;--pri:#1d4ed8;--soft:#f7f9fc;--ok:#16a34a;--warn:#d97706;--bad:#dc2626}
+  [data-palette="jade"]{--pri:#0f766e}
+  [data-palette="amber"]{--pri:#b45309}
+  .pal{display:flex;gap:6px;margin:0 0 10px}
+  .pal i{width:12px;height:12px;border-radius:50%;cursor:pointer;border:2px solid transparent}
+  .pal i.on{border-color:#e2e8f0}
   *{box-sizing:border-box}
   body{margin:0;font:14px/1.7 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--soft)}
   a{color:inherit;text-decoration:none}
@@ -86,6 +91,11 @@
       <button data-view="finance"><span class="dot"></span>财务台账</button>
     </div>
     <div class="side-foot">
+      <div class="pal">
+        <i data-p="ocean" style="background:#1d4ed8"></i>
+        <i data-p="jade" style="background:#0f766e"></i>
+        <i data-p="amber" style="background:#b45309"></i>
+      </div>
       <div class="who" id="who">—</div>
       <button class="logout" id="logout">退出登录</button>
     </div>
@@ -194,6 +204,18 @@ if (!token) location.href = '/';
 const user = JSON.parse(localStorage.getItem('dsh_user') || '{}');
 $('who').textContent = `${user.name || ''} · ${user.role || ''}`;
 $('logout').onclick = () => { localStorage.clear(); location.href = '/'; };
+
+/* 配色（与门户共用选择） */
+const pal = localStorage.getItem('palette') || 'ocean';
+document.body.dataset.palette = pal;
+document.querySelectorAll('.pal i').forEach(el => {
+  el.classList.toggle('on', el.dataset.p === pal);
+  el.onclick = () => {
+    document.body.dataset.palette = el.dataset.p;
+    localStorage.setItem('palette', el.dataset.p);
+    document.querySelectorAll('.pal i').forEach(x => x.classList.toggle('on', x === el));
+  };
+});
 
 async function api(path, opt = {}) {
   opt.headers = Object.assign({ Authorization: 'Bearer ' + token }, opt.headers || {});
