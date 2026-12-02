@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .api import auth, business, companies, customers, matching
+from .api import auth, business, companies, customers, insight, matching
 from .core.config import settings
 
 app = FastAPI(title="客户赋能平台", version="0.1.0",
@@ -15,6 +15,7 @@ app.include_router(customers.router)
 app.include_router(matching.router)
 app.include_router(companies.router)
 app.include_router(business.router)
+app.include_router(insight.router)
 
 
 @app.get("/api/health", tags=["system"])

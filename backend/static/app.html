@@ -60,6 +60,16 @@
   .timeline span{color:var(--sub);font-size:12.5px}
   pre{white-space:pre-wrap;background:#0b1220;color:#e2e8f0;padding:14px;border-radius:10px;font-size:12.5px;line-height:1.75}
   .muted{color:var(--sub);font-size:12.5px}
+  /* 联想下拉 + 弹层 */
+  .search-wrap{position:relative;flex:1;min-width:240px}
+  .suggest{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 28px rgba(11,18,32,.10);z-index:40;overflow:hidden}
+  .suggest div{padding:9px 12px;cursor:pointer;font-size:13.5px}
+  .suggest div:hover{background:#eff6ff}
+  .suggest .g{color:var(--sub);font-size:11.5px;padding:6px 12px;background:#f8fafc}
+  .mask{position:fixed;inset:0;background:rgba(11,18,32,.45);display:none;align-items:center;justify-content:center;z-index:60}
+  .mask.show{display:flex}
+  .modal{background:#fff;border-radius:14px;padding:22px;width:620px;max-width:94vw;max-height:86vh;overflow:auto}
+  .modal h3{margin:0;font-size:17px}
 </style>
 </head>
 <body>
@@ -116,7 +126,10 @@
     <div id="v-companies" class="hide">
       <div class="card">
         <div class="row" style="margin-bottom:12px">
-          <input id="cq" placeholder="试试：广州汽车 / 锂电 / 广洲（错字也能搜）" style="flex:1;min-width:240px">
+          <div class="search-wrap">
+            <input id="cq" placeholder="试试：广州汽车 / 锂电 / biyadi / 广洲（错字也行）" style="width:100%">
+            <div class="suggest hide" id="sug"></div>
+          </div>
           <select id="cind"></select>
           <select id="cprov"></select>
           <button class="btn" id="csearch">搜索</button>
@@ -144,9 +157,21 @@
     <div id="v-finance" class="hide">
       <div class="kpis" id="finKpis"></div>
       <div class="card"><h3>应收台账</h3><div id="rcvList"></div></div>
+      <div class="grid2">
+        <div class="card"><h3>按月汇总</h3><div id="monthlyBox"></div></div>
+        <div class="card"><h3>逾期提醒</h3><div id="overdueBox"></div></div>
+      </div>
     </div>
   </main>
 </div>
+
+<div class="mask" id="mask"><div class="modal">
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <h3 id="mTitle">企业详情</h3>
+    <button class="btn ghost" id="mClose">关闭</button>
+  </div>
+  <div id="mBody" style="margin-top:8px"></div>
+</div></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -276,10 +301,15 @@ async function searchCompanies() {
   if ($('cprov').value) p.set('province', $('cprov').value);
   const d = await api('/api/companies?' + p);
   const modeTxt = d.mode === 'and' ? '精确匹配' : (d.mode === 'or' ? '模糊匹配（已自动放宽）' : '条件筛选');
-  $('cinfo').textContent = `共 ${d.total} 家 · ${modeTxt}` +
-    (d.tokens && d.tokens.length ? ` · 命中词：${d.tokens.join(' / ')}` : '');
+  let info = `共 ${d.total} 家 · ${modeTxt}`;
+  if (d.tokens && d.tokens.length) info += ` · 命中词：${d.tokens.join(' / ')}`;
+  if (d.semantic_tags && d.semantic_tags.length) info += ` · 语义扩展：${d.semantic_tags.join(' / ')}`;
+  $('cinfo').textContent = info;
+  if (d.did_you_mean) {
+    $('cinfo').innerHTML = info + ` · 你是不是想搜：<a href="#" onclick="quickSearch('${d.did_you_mean}');return false"><b>${d.did_you_mean}</b></a>`;
+  }
   $('clist').innerHTML = `<table><thead><tr><th>企业</th><th>标签</th><th>地区</th><th>相关度</th></tr></thead><tbody>` +
-    d.items.map(c => `<tr>
+    d.items.map(c => `<tr onclick="openCompany(${c.id})" style="cursor:pointer">
       <td>${c.name}</td>
       <td>${(c.tags || []).slice(0, 5).map(t => `<span class="pill">${t}</span>`).join(' ')}</td>
       <td class="muted">${c.province} · ${c.city}</td>
@@ -343,7 +373,9 @@ async function viewContracts() {
 
 /* ---------- 财务 ---------- */
 async function viewFinance() {
-  const [f, list] = await Promise.all([api('/api/finance/summary'), api('/api/finance/receivables')]);
+  const [f, list, monthly, overdue] = await Promise.all([
+    api('/api/finance/summary'), api('/api/finance/receivables'),
+    api('/api/finance/monthly'), api('/api/finance/overdue')]);
   $('finKpis').innerHTML = [
     ['应收总额', money(f.due)], ['已收', money(f.paid)],
     ['未收', money(f.outstanding)], ['逾期', `${f.overdue_count} 笔`]
@@ -356,6 +388,19 @@ async function viewFinance() {
       <td>${pill(r.status)}</td>
       <td>${r.status === '已收' ? '—' : `<button class="btn ghost" onclick="pay(${r.id}, ${r.amount_due - r.amount_paid})">登记收款</button>`}</td></tr>`).join('') +
     '</tbody></table>';
+
+  document.getElementById('monthlyBox').innerHTML =
+    `<table><thead><tr><th>月份</th><th>笔数</th><th>应收</th><th>已收</th><th>未收</th></tr></thead><tbody>` +
+    monthly.map(m => `<tr><td>${m.month}</td><td>${m.cnt}</td><td>${money(m.due)}</td>
+      <td style="color:#16a34a">${money(m.paid)}</td><td>${money(m.outstanding)}</td></tr>`).join('') +
+    '</tbody></table>';
+
+  document.getElementById('overdueBox').innerHTML = overdue.length
+    ? `<table><thead><tr><th>合同</th><th>逾期天数</th><th>未收</th></tr></thead><tbody>` +
+      overdue.map(o => `<tr><td>${o.contract_no}<div class="muted">${o.title}</div></td>
+        <td><span class="pill bad">${o.days_overdue} 天</span></td>
+        <td>${money(o.amount_due - o.amount_paid)}</td></tr>`).join('') + '</tbody></table>'
+    : '<p class="muted">没有逾期款项 ✅</p>';
 }
 window.pay = async (id, remain) => {
   const v = prompt('本次收款金额（剩余 ' + remain.toFixed(2) + '）', remain.toFixed(2));
@@ -365,6 +410,56 @@ window.pay = async (id, remain) => {
     body: JSON.stringify({amount: parseFloat(v), note: '工作台登记'})
   });
   await viewFinance();
+};
+
+/* ---------- 搜索联想 ---------- */
+let sugTimer = null;
+$('cq').addEventListener('input', () => {
+  clearTimeout(sugTimer);
+  const q = $('cq').value.trim();
+  if (!q) { $('sug').classList.add('hide'); return; }
+  sugTimer = setTimeout(async () => {
+    const s = await api('/api/companies/suggest?q=' + encodeURIComponent(q));
+    const parts = [];
+    if (s.tags.length) parts.push('<div class="g">标签</div>' + s.tags.map(t =>
+      `<div onclick="quickSearch('${t.name}')">${t.name} <span class="muted">${t.c} 家</span></div>`).join(''));
+    if (s.companies.length) parts.push('<div class="g">企业</div>' + s.companies.map(c =>
+      `<div onclick="openCompany(${c.id})">${c.name} <span class="muted">${c.city || ''}</span></div>`).join(''));
+    $('sug').innerHTML = parts.join('') || '<div class="muted" style="padding:10px">无匹配</div>';
+    $('sug').classList.remove('hide');
+  }, 180);
+});
+window.quickSearch = q => { $('cq').value = q; $('sug').classList.add('hide'); searchCompanies(); };
+
+/* ---------- 企业详情 + AI 画像 ---------- */
+window.openCompany = async id => {
+  $('mask').classList.add('show');
+  $('mTitle').textContent = '企业详情';
+  $('mBody').innerHTML = '加载中…';
+  const c = await api('/api/companies/' + id);
+  $('mTitle').textContent = c.name;
+  $('mBody').innerHTML = `
+    <div class="row" style="margin:8px 0 14px">${(c.tags || []).map(t => `<span class="pill">${t}</span>`).join(' ')}</div>
+    <table><tbody>
+      <tr><td class="muted">地区</td><td>${c.province || '—'} · ${c.city || '—'}</td></tr>
+      <tr><td class="muted">资源</td><td>${c.resources.length ? c.resources.map(r => r.title).join('、') : '暂无'}</td></tr>
+      <tr><td class="muted">需求</td><td>${c.demands.length ? c.demands.map(r => r.title).join('、') : '暂无'}</td></tr>
+      <tr><td class="muted">对接记录</td><td>${c.deals.length} 条</td></tr>
+      <tr><td class="muted">应收 / 已收</td><td>${money(c.finance.due)} / ${money(c.finance.paid)}</td></tr>
+    </tbody></table>
+    <div class="row" style="margin-top:14px"><button class="btn" onclick="aiProfile(${id})">生成 AI 画像</button></div>
+    <div id="aiBox"></div>`;
+};
+
+window.aiProfile = async id => {
+  $('aiBox').innerHTML = '<p class="muted">生成中…</p>';
+  const p = await api('/api/ai/profile/' + id);
+  $('aiBox').innerHTML = `<div class="card" style="margin-top:12px">
+    <div class="row"><b>${p.level} 级客户</b><span class="pill">${p.score} 分</span>
+      <span class="pill ${p.degraded ? 'warn' : 'ok'}">${p.degraded ? '规则引擎（降级）' : '大模型'}</span></div>
+    <p style="margin:8px 0 0">${p.summary}</p>
+    <div class="row" style="margin-top:6px">${(p.labels || []).map(l => `<span class="pill gray">${l}</span>`).join(' ')}</div>
+  </div>`;
 };
 
 /* ---------- 路由 ---------- */
@@ -378,6 +473,8 @@ async function gotoView(v) {
   $('title').textContent = titles[v];
   await renderers[v]();
 }
+$('mClose').onclick = () => $('mask').classList.remove('show');
+$('mask').onclick = e => { if (e.target === $('mask')) $('mask').classList.remove('show'); };
 document.querySelectorAll('#menu button').forEach(b => {
   b.onclick = () => gotoView(b.dataset.view);
 });
