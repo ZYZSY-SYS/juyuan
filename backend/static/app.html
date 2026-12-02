@@ -8,9 +8,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>聚源 · 工作台</title>
 <style>
-  :root{--ink:#0b1220;--sub:#5b6b82;--line:#e6ebf2;--pri:#1d4ed8;--soft:#f7f9fc;--ok:#16a34a;--warn:#d97706;--bad:#dc2626}
-  [data-palette="jade"]{--pri:#0f766e}
-  [data-palette="amber"]{--pri:#b45309}
+  :root{--ink:#0b1220;--sub:#5b6b82;--line:#e6ebf2;--pri:#1d4ed8;--pri2:#38bdf8;--soft:#f7f9fc;--ok:#16a34a;--warn:#d97706;--bad:#dc2626}
+  [data-palette="jade"]{--pri:#0f766e;--pri2:#34d399}
+  [data-palette="amber"]{--pri:#b45309;--pri2:#f59e0b}
   .pal{display:flex;gap:6px;margin:0 0 10px}
   .pal i{width:12px;height:12px;border-radius:50%;cursor:pointer;border:2px solid transparent}
   .pal i.on{border-color:#e2e8f0}
@@ -21,7 +21,7 @@
   /* 左侧栏 */
   aside{background:#0b1220;color:#cbd5e1;padding:20px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
   .brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;padding:6px 10px 22px}
-  .brand i{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,#1d4ed8,#0ea5e9);display:inline-block}
+  .brand i{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,var(--pri),var(--pri2));display:inline-block}
   .menu{display:flex;flex-direction:column;gap:4px}
   .menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;color:#cbd5e1;padding:10px 12px;border-radius:8px;font:inherit;cursor:pointer}
   .menu button:hover{background:rgba(255,255,255,.07);color:#fff}
@@ -48,7 +48,7 @@
   th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top}
   th{color:var(--sub);font-size:12px;font-weight:600;letter-spacing:.3px}
   tr:last-child td{border-bottom:0}
-  .pill{font-size:11.5px;padding:2px 9px;border-radius:99px;background:#eff6ff;color:var(--pri);white-space:nowrap}
+  .pill{font-size:11.5px;padding:2px 9px;border-radius:99px;background:color-mix(in srgb, var(--pri) 10%, #fff);color:var(--pri);white-space:nowrap}
   .pill.gray{background:#f1f5f9;color:#475569}
   .pill.ok{background:#dcfce7;color:#15803d}
   .pill.warn{background:#fef3c7;color:#b45309}
@@ -98,7 +98,7 @@
 
   /* 企业主页 */
   .co-hero{border-radius:16px;padding:26px 28px;color:#fff;
-           background:linear-gradient(120deg,#1d4ed8,#38bdf8);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+           background:linear-gradient(120deg,var(--pri),var(--pri2));display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   .co-hero h2{margin:0 0 8px;font-size:24px}
   .co-hero .sub{opacity:.9;font-size:13.5px}
   .co-hero .acts{display:flex;gap:10px;align-items:flex-start}
@@ -116,7 +116,7 @@
        padding:6px;display:none;z-index:90;min-width:188px}
   .ctx.show{display:block}
   .ctx button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:9px 12px;border-radius:7px;cursor:pointer;font:inherit;font-size:13.5px;color:var(--ink)}
-  .ctx button:hover{background:#eff6ff;color:var(--pri)}
+  .ctx button:hover{background:color-mix(in srgb, var(--pri) 10%, #fff);color:var(--pri)}
   .ctx .sep{height:1px;background:var(--line);margin:5px 4px}
   .ctx .hint{padding:7px 12px;font-size:11.5px;color:#94a3b8}
 
@@ -1581,7 +1581,7 @@ window.openContract = async cid => {
         <span class="pill ${c.delivery_status === '已签收' ? 'ok' : c.delivery_status === '部分签收' ? 'warn' : 'gray'}">${c.delivery_status || '未发货'}</span>
       </div>
       <div style="background:#f1f5f9;border-radius:99px;height:10px;overflow:hidden;margin-bottom:6px">
-        <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,var(--pri),#38bdf8)"></div>
+        <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,var(--pri),var(--pri2))"></div>
       </div>
       <div class="muted" style="margin-bottom:14px">签收进度 ${dl.signed} / ${dl.qty}（${pct}%）</div>
       ${dl.items.length ? `<table><thead><tr><th>批次</th><th>发货</th><th>已签收</th><th>状态</th><th>操作</th></tr></thead><tbody>` +
