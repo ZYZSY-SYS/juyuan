@@ -113,7 +113,10 @@ def facets(db: Session = Depends(get_db)):
         "WHERE province IS NOT NULL AND province <> '' "
         "GROUP BY province ORDER BY count DESC")).mappings()]
     total = db.execute(text("SELECT COUNT(*) FROM companies")).scalar()
-    return {"total": total, "industries": industries, "provinces": provinces}
+    scales = [dict(r) for r in db.execute(text(
+        "SELECT COALESCE(scale,'未标') AS name, COUNT(*) AS count FROM companies "
+        "GROUP BY scale ORDER BY count DESC")).mappings()]
+    return {"total": total, "industries": industries, "provinces": provinces, "scales": scales}
 
 
 @router.get("/suggest")
@@ -159,6 +162,7 @@ def detail(cid: int, user: User = Depends(current_user), db: Session = Depends(g
     if not co:
         raise HTTPException(404, "企业不存在")
     co = dict(co)
+    co.pop("pinyin", None); co.pop("pinyin_abbr", None)
     co["tags"] = [r["tag"] for r in db.execute(text(
         "SELECT tag FROM company_tags WHERE company_id=:id"), {"id": cid}).mappings()]
     co["resources"] = [dict(r) for r in db.execute(text(
@@ -185,6 +189,7 @@ def detail(cid: int, user: User = Depends(current_user), db: Session = Depends(g
 def search(q: str | None = None,
            industry: str | None = None,
            province: str | None = None,
+           scale: str | None = None,
            page: int = Query(1, ge=1),
            size: int = Query(24, ge=1, le=100),
            user: User = Depends(current_user),
@@ -194,7 +199,8 @@ def search(q: str | None = None,
         syn.setdefault(r["word"], []).append(r["synonym"])
 
     companies = [dict(r) for r in db.execute(text(
-        "SELECT id, name, short_name, province, city, scale, pinyin, pinyin_abbr "
+        "SELECT id, name, short_name, province, city, scale, pinyin, pinyin_abbr, "
+        "main_products, employees, certifications, export_markets, data_source "
         "FROM companies")).mappings()]
     tag_map: dict[int, list[str]] = {}
     for r in db.execute(text("SELECT company_id, tag FROM company_tags")).mappings():
@@ -203,6 +209,11 @@ def search(q: str | None = None,
     pool = companies
     if province:
         pool = [c for c in pool if (c["province"] or "") == province]
+    if scale:
+        if scale == "中小微":
+            pool = [c for c in pool if (c["scale"] or "") in ("微型", "小型")]
+        else:
+            pool = [c for c in pool if (c["scale"] or "") == scale]
     if industry:
         pool = [c for c in pool if industry in tag_map.get(c["id"], [])]
 

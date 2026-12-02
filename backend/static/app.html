@@ -153,6 +153,14 @@
           </div>
           <select id="cind"></select>
           <select id="cprov"></select>
+          <select id="cscale">
+            <option value="">全部规模</option>
+            <option value="中小微">中小微（推荐创业者）</option>
+            <option value="微型">微型</option>
+            <option value="小型">小型</option>
+            <option value="中型">中型</option>
+            <option value="大型">大型</option>
+          </select>
           <button class="btn" id="csearch">搜索</button>
         </div>
         <div class="muted" id="cinfo" style="margin-bottom:8px">—</div>
@@ -383,6 +391,7 @@ async function searchCompanies() {
   if ($('cq').value.trim()) p.set('q', $('cq').value.trim());
   if ($('cind').value) p.set('industry', $('cind').value);
   if ($('cprov').value) p.set('province', $('cprov').value);
+  if ($('cscale') && $('cscale').value) p.set('scale', $('cscale').value);
   const d = await api('/api/companies?' + p);
   const modeTxt = d.mode === 'and' ? '精确匹配' : (d.mode === 'or' ? '模糊匹配（已自动放宽）' : '条件筛选');
   let info = `共 ${d.total} 家 · ${modeTxt}`;
@@ -392,10 +401,11 @@ async function searchCompanies() {
   if (d.did_you_mean) {
     $('cinfo').innerHTML = info + ` · 你是不是想搜：<a href="#" onclick="quickSearch('${d.did_you_mean}');return false"><b>${d.did_you_mean}</b></a>`;
   }
-  $('clist').innerHTML = `<table><thead><tr><th>企业</th><th>标签</th><th>地区</th><th>相关度</th></tr></thead><tbody>` +
+  $('clist').innerHTML = `<table><thead><tr><th>企业</th><th>主营</th><th>规模</th><th>地区</th><th>相关度</th></tr></thead><tbody>` +
     d.items.map(c => `<tr onclick="openCompany(${c.id})" style="cursor:pointer">
-      <td>${c.name}</td>
-      <td>${(c.tags || []).slice(0, 5).map(t => `<span class="pill">${t}</span>`).join(' ')}</td>
+      <td>${c.name}<div>${(c.tags || []).slice(0, 4).map(t => `<span class="pill">${t}</span>`).join(' ')}</div></td>
+      <td class="muted">${c.main_products || '—'}</td>
+      <td><span class="pill ${c.scale === '大型' ? 'gray' : 'ok'}">${c.scale || '—'}</span></td>
       <td class="muted">${c.province} · ${c.city}</td>
       <td>${c.score ? `<b>${c.score}</b>` : '—'}</td></tr>`).join('') + '</tbody></table>';
 }
@@ -526,6 +536,11 @@ window.openCompany = async id => {
     <div class="row" style="margin:8px 0 14px">${(c.tags || []).map(t => `<span class="pill">${t}</span>`).join(' ')}</div>
     <table><tbody>
       <tr><td class="muted">地区</td><td>${c.province || '—'} · ${c.city || '—'}</td></tr>
+      <tr><td class="muted">规模</td><td>${c.scale || '—'}${c.employees ? ' · ' + c.employees + ' 人' : ''}</td></tr>
+      <tr><td class="muted">成立 / 注册资本</td><td>${c.founded_year || '—'} 年${c.reg_capital ? ' · ' + c.reg_capital + ' 万' : ''}</td></tr>
+      <tr><td class="muted">主营</td><td>${c.main_products || '—'}</td></tr>
+      <tr><td class="muted">认证</td><td>${c.certifications || '—'}</td></tr>
+      <tr><td class="muted">市场</td><td>${c.export_markets || '—'}</td></tr>
       <tr><td class="muted">资源</td><td>${c.resources.length ? c.resources.map(r => r.title).join('、') : '暂无'}</td></tr>
       <tr><td class="muted">需求</td><td>${c.demands.length ? c.demands.map(r => r.title).join('、') : '暂无'}</td></tr>
       <tr><td class="muted">对接记录</td><td>${c.deals.length} 条</td></tr>
