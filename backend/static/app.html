@@ -386,12 +386,10 @@
     <div id="v-settings" class="hide">
       <div class="grid2">
         <div class="card">
-          <h3>修改密码</h3>
-          <div class="muted" style="margin-bottom:4px">原密码</div>
-          <input id="pwOld" type="password" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit">
-          <div class="muted" style="margin:10px 0 4px">新密码（≥6 位）</div>
-          <input id="pwNew" type="password" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit">
-          <div class="row" style="margin-top:12px"><button class="btn" id="pwSave">修改密码</button></div>
+          <h3>账号安全</h3>
+          <p class="muted" style="margin:0 0 12px">修改密码前需要先验证身份（手机号 / 企业信息 / 邮箱）</p>
+          <button class="btn primary" id="pwdOpen">修改密码</button>
+          <p class="muted" id="pwdLast" style="margin:10px 0 0"></p>
         </div>
 
         <div class="card">
@@ -479,7 +477,59 @@
 </div></div>
 
     <!-- 报价弹窗 -->
-    <div class="mask" id="qmask"><div class="modal" style="width:440px">
+    <div class="mask" id="pwdMask"><div class="modal" style="width:480px">
+  <h3>修改密码</h3>
+  <div class="row" style="gap:6px;margin:10px 0 16px;font-size:12px;color:var(--sub)">
+    <span id="pwdStep1" style="flex:1;text-align:center;padding:6px;border-radius:8px;background:#eff6ff;color:var(--pri);font-weight:600">1 验证身份</span>
+    <span id="pwdStep2" style="flex:1;text-align:center;padding:6px;border-radius:8px;background:#f1f5f9">2 设置新密码</span>
+    <span id="pwdStep3" style="flex:1;text-align:center;padding:6px;border-radius:8px;background:#f1f5f9">3 完成</span>
+  </div>
+
+  <div id="pwdPane1">
+    <p class="muted" style="margin:0 0 12px">选择一种方式验证你是本人</p>
+    <div id="pwdMethods"></div>
+    <div id="pwdCodeBox" class="hide" style="margin-top:14px">
+      <div class="row" style="gap:10px;align-items:flex-end">
+        <div style="flex:1"><div class="muted" style="margin-bottom:4px">验证码</div>
+          <input id="pwdCode" placeholder="6 位数字" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit"></div>
+        <button class="btn" id="pwdSendCode">获取验证码</button>
+      </div>
+      <p class="muted" id="pwdCodeHint" style="margin:8px 0 0"></p>
+      <div class="row" style="margin-top:12px"><button class="btn primary" id="pwdVerifyCode">下一步</button></div>
+    </div>
+    <div id="pwdCompanyBox" class="hide" style="margin-top:14px">
+      <div class="muted" style="margin-bottom:4px">企业名称</div>
+      <input id="pwdCompanyName" placeholder="填写你所属企业的完整名称" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit">
+      <div class="muted" style="margin:10px 0 4px">企业联系电话后四位</div>
+      <input id="pwdCompanyTail" maxlength="4" placeholder="4 位数字" style="width:120px;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit">
+      <div class="row" style="margin-top:12px"><button class="btn primary" id="pwdVerifyCompany">下一步</button></div>
+    </div>
+  </div>
+
+  <div id="pwdPane2" class="hide">
+    <div class="muted" style="margin-bottom:4px">新密码（≥6 位）</div>
+    <input id="pwdNew1" type="password" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit">
+    <div class="muted" style="margin:10px 0 4px">确认新密码</div>
+    <input id="pwdNew2" type="password" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit">
+    <div class="row" style="margin-top:14px">
+      <button class="btn primary" id="pwdSubmit">确认修改</button>
+      <button class="btn" id="pwdBack">返回</button>
+    </div>
+  </div>
+
+  <div id="pwdPane3" class="hide" style="text-align:center;padding:20px 0">
+    <div style="font-size:34px">✅</div>
+    <p><b>密码已修改</b></p>
+    <p class="muted">下次登录请使用新密码</p>
+    <button class="btn primary" id="pwdDone">知道了</button>
+  </div>
+
+  <div class="row" style="margin-top:16px;justify-content:flex-end">
+    <button class="btn" id="pwdCancel">取消</button>
+  </div>
+</div></div>
+
+<div class="mask" id="qmask"><div class="modal" style="width:440px">
       <h3>提交报价</h3>
       <p class="muted" id="qHint" style="margin:0 0 12px"></p>
       <div class="row" style="gap:10px">
@@ -1423,18 +1473,6 @@ $('pfSave').onclick = async () => {
   } catch (e) { toast('保存失败：' + e.message); }
 };
 
-$('pwSave').onclick = async () => {
-  const oldPwd = $('pwOld').value, newPwd = $('pwNew').value;
-  if (!oldPwd || newPwd.length < 6) { toast('请填原密码，新密码至少 6 位'); return; }
-  try {
-    const r = await api('/api/profile/password', {
-      method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({old_password: oldPwd, new_password: newPwd})
-    });
-    toast(r.hint || '密码已修改'); $('pwOld').value = ''; $('pwNew').value = '';
-  } catch (e) { toast('修改失败：' + e.message); }
-};
-
 $('hisClear').onclick = async () => {
   if (!confirm('确认清空浏览历史？')) return;
   await api('/api/profile/history', { method: 'DELETE' });
@@ -2012,6 +2050,108 @@ $('pubFile').addEventListener('change', async e => {
   } catch (err) { $('pubCsvHint').textContent = '导入失败：' + err.message; }
   e.target.value = '';
 });
+
+/* ---------- 修改密码：三步向导 ---------- */
+let _pwdTicket = null;
+let _pwdMethod = null;
+
+function pwdStep(n) {
+  ['pwdPane1', 'pwdPane2', 'pwdPane3'].forEach((id, i) =>
+    $(id).classList.toggle('hide', i + 1 !== n));
+  ['pwdStep1', 'pwdStep2', 'pwdStep3'].forEach((id, i) => {
+    const on = i + 1 === n, done = i + 1 < n;
+    $(id).style.background = on ? '#eff6ff' : (done ? '#dcfce7' : '#f1f5f9');
+    $(id).style.color = on ? 'var(--pri)' : (done ? '#15803d' : 'var(--sub)');
+    $(id).style.fontWeight = on ? '600' : '400';
+  });
+}
+
+$('pwdOpen').onclick = async () => {
+  _pwdTicket = null; _pwdMethod = null;
+  pwdStep(1);
+  $('pwdCodeBox').classList.add('hide');
+  $('pwdCompanyBox').classList.add('hide');
+  $('pwdCode').value = ''; $('pwdCodeHint').textContent = '';
+  $('pwdNew1').value = ''; $('pwdNew2').value = '';
+  const d = await api('/api/security/methods');
+  $('pwdMethods').innerHTML = d.methods.map(m => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:11px 13px;
+                border:1px solid var(--line);border-radius:10px;margin-bottom:9px;
+                ${m.available ? 'cursor:pointer' : 'opacity:.5'}">
+      <div><b>${m.label}</b><div class="muted">${m.target}</div></div>
+      ${m.available
+        ? `<button class="btn ghost" data-m="${m.key}">选这个</button>`
+        : '<span class="muted">不可用</span>'}
+    </div>`).join('');
+  $('pwdMethods').querySelectorAll('button[data-m]').forEach(b => {
+    b.onclick = () => {
+      _pwdMethod = b.dataset.m;
+      $('pwdCodeBox').classList.toggle('hide', _pwdMethod === 'company');
+      $('pwdCompanyBox').classList.toggle('hide', _pwdMethod !== 'company');
+      if (_pwdMethod === 'company') {
+        $('pwdCompanyName').value = d.methods.find(x => x.key === 'company')?.target || '';
+      }
+    };
+  });
+  $('pwdMask').classList.add('show');
+};
+
+$('pwdCancel').onclick = () => $('pwdMask').classList.remove('show');
+$('pwdMask').onclick = e => { if (e.target === $('pwdMask')) $('pwdMask').classList.remove('show'); };
+$('pwdBack').onclick = () => pwdStep(1);
+$('pwdDone').onclick = () => $('pwdMask').classList.remove('show');
+
+$('pwdSendCode').onclick = async () => {
+  if (!_pwdMethod) { toast('先选择验证方式'); return; }
+  try {
+    const r = await api('/api/security/send-code', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ method: _pwdMethod })
+    });
+    $('pwdCodeHint').textContent = r.hint;
+    if (r.demo_code) $('pwdCode').value = r.demo_code;   // 演示环境自动填，方便体验
+  } catch (e) { toast('发送失败：' + e.message); }
+};
+
+$('pwdVerifyCode').onclick = async () => {
+  if (!_pwdMethod) { toast('先选择验证方式'); return; }
+  try {
+    const r = await api('/api/security/verify-code', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ method: _pwdMethod, code: $('pwdCode').value.trim() })
+    });
+    _pwdTicket = r.ticket;
+    pwdStep(2);
+  } catch (e) { toast('验证失败：' + e.message); }
+};
+
+$('pwdVerifyCompany').onclick = async () => {
+  try {
+    const r = await api('/api/security/verify-company', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ company_name: $('pwdCompanyName').value.trim(),
+                             phone_tail: $('pwdCompanyTail').value.trim() })
+    });
+    _pwdTicket = r.ticket;
+    pwdStep(2);
+  } catch (e) { toast('企业验证失败：' + e.message); }
+};
+
+$('pwdSubmit').onclick = async () => {
+  if (!_pwdTicket) { toast('请先完成身份验证'); pwdStep(1); return; }
+  const p1 = $('pwdNew1').value, p2 = $('pwdNew2').value;
+  if (p1.length < 6) { toast('新密码至少 6 位'); return; }
+  if (p1 !== p2) { toast('两次输入不一致'); return; }
+  try {
+    const r = await api('/api/security/change-password', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ ticket: _pwdTicket, new_password: p1 })
+    });
+    pwdStep(3);
+    $('pwdLast').textContent = r.hint || '密码已修改';
+    toast('密码已修改');
+  } catch (e) { toast('修改失败：' + e.message); }
+};
 
 /* ---------- 路由 ---------- */
 const titles = {dashboard:'概览', inbox:'对接消息', companies:'企业库', matching:'智能匹配', breakdown:'需求拆解', deals:'业务合同', finance:'财务台账', team:'团队与权限', me:'我的空间', quotes:'报价比价', company:'企业主页', chat:'沟通', publish:'批量发布', settings:'设置'};
