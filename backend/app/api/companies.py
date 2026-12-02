@@ -200,6 +200,10 @@ def search(q: str | None = None,
            industry: str | None = None,
            province: str | None = None,
            scale: str | None = None,
+           oem: bool | None = None,
+           sample: bool | None = None,
+           max_lead: int | None = None,
+           max_moq: int | None = None,
            page: int = Query(1, ge=1),
            size: int = Query(24, ge=1, le=100),
            user: User = Depends(current_user),
@@ -211,7 +215,8 @@ def search(q: str | None = None,
     companies = [dict(r) for r in db.execute(text(
         "SELECT id, name, short_name, industry, province, city, scale, pinyin, pinyin_abbr, "
         "main_products, employees, certifications, export_markets, data_source, "
-        "credit_code, legal_person, founded_year, reg_capital, source_name, source_url "
+        "credit_code, legal_person, founded_year, reg_capital, source_name, source_url, "
+        "moq_qty, lead_days, oem_support, sample_support, monthly_capacity, payment_terms "
         "FROM companies")).mappings()]
     tag_map: dict[int, list[str]] = {}
     for r in db.execute(text("SELECT company_id, tag FROM company_tags")).mappings():
@@ -220,6 +225,14 @@ def search(q: str | None = None,
     pool = companies
     if province:
         pool = [c for c in pool if (c["province"] or "") == province]
+    if oem:
+        pool = [c for c in pool if c.get("oem_support")]
+    if sample:
+        pool = [c for c in pool if c.get("sample_support")]
+    if max_lead is not None:
+        pool = [c for c in pool if (c.get("lead_days") or 99999) <= max_lead]
+    if max_moq is not None:
+        pool = [c for c in pool if (c.get("moq_qty") or 10**9) <= max_moq]
     if scale:
         if scale == "中小微":
             pool = [c for c in pool if (c["scale"] or "") in ("微型", "小型")]

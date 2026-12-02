@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 import time
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
@@ -12,8 +13,9 @@ from .deps import current_user, get_db
 
 router = APIRouter(prefix="/api/matching", tags=["matching"])
 
-# 权重：品类 0.30 + 语义 0.25 + 区域 0.20 + 产能 0.15 + 时效 0.10
-W_CAT, W_SEM, W_REG, W_CAP, W_TIME = 0.30, 0.25, 0.20, 0.15, 0.10
+# 权重：品类 .25 + 语义 .20 + 区域 .15 + 产能 .12 + 时效 .10 + 起订量 .10 + 交期 .08
+W_CAT, W_SEM, W_REG, W_CAP = 0.25, 0.20, 0.15, 0.12
+W_TIME, W_MOQ, W_LEAD = 0.10, 0.10, 0.08
 
 _STOP = set("的了和与及或是有在为以其该本我等你他她它个条只吨万月份年月日需求采购供应提供能力产能资源企业公司有限科技股份")
 
@@ -47,7 +49,42 @@ def _score(demand: dict, res: dict) -> tuple[float, str, str]:
     if res["valid_until"] and demand["deadline"]:
         tm = 1.0 if res["valid_until"] >= demand["deadline"] else 0.6
 
-    total = 100 * (W_CAT * cat + W_SEM * sem + W_REG * reg + W_CAP * cap + W_TIME * tm)
+    # 起订量：供应商 MOQ 越低越适合小单；未填按中性 0.6
+    qty = demand.get("monthly_qty") or 0
+    moq = res.get("moq_qty")
+    if moq is None:
+        moq_s = 0.6
+        moq_txt = "起订量未填"
+    elif not qty:
+        moq_s = 1.0 if moq <= 1000 else 0.7
+        moq_txt = f"起订 {moq} 件"
+    elif moq <= qty:
+        moq_s = 1.0
+        moq_txt = f"起订 {moq} 件 ≤ 月需 {qty}"
+    else:
+        moq_s = max(0.15, qty / moq)
+        moq_txt = f"起订 {moq} 件 > 月需 {qty}（需拼单）"
+
+    # 交期：需求截止日还有多少天，供应商交期能否赶上；无截止日则看是否 ≤15 天
+    lead = res.get("lead_days")
+    days_left = None
+    if demand.get("deadline"):
+        days_left = (demand["deadline"] - datetime.now().date()).days
+    if lead is None:
+        lead_s = 0.6
+        lead_txt = "交期未填"
+    elif days_left is None:
+        lead_s = 1.0 if lead <= 15 else 0.75
+        lead_txt = f"交期 {lead} 天" + ("（≤15 天，可接急单）" if lead <= 15 else "")
+    elif lead <= max(0, days_left):
+        lead_s = 1.0
+        lead_txt = f"交期 {lead} 天 ≤ 剩余 {days_left} 天"
+    else:
+        lead_s = max(0.15, max(0, days_left) / lead)
+        lead_txt = f"交期 {lead} 天 > 剩余 {days_left} 天"
+
+    total = 100 * (W_CAT * cat + W_SEM * sem + W_REG * reg + W_CAP * cap
+                   + W_TIME * tm + W_MOQ * moq_s + W_LEAD * lead_s)
 
     # 语义太弱的组合打折：避免"同品类但用途完全不同"的供给挤进前列
     if sem < 0.15:
@@ -59,9 +96,12 @@ def _score(demand: dict, res: dict) -> tuple[float, str, str]:
         f"区域{'同省' if reg == 1.0 else '跨省'}（需 {demand['region']}／供 {res['region']}）",
         f"产能覆盖 {cap * 100:.0f}%",
         f"有效期{'覆盖' if tm >= 1.0 else '需确认'}",
+        moq_txt,
+        lead_txt,
     ]
     breakdown = " | ".join(f"{k}={v}" for k, v in
-                           zip(["cat", "sem", "reg", "cap", "time"], [cat, sem, reg, cap, tm]))
+                           zip(["cat", "sem", "reg", "cap", "time", "moq", "lead"],
+                               [cat, sem, reg, cap, tm, moq_s, lead_s]))
     return round(total, 1), "；".join(parts), breakdown
 
 
@@ -118,7 +158,9 @@ def run_match(demand_id: int, user: User = Depends(current_user), db: Session = 
     demand = dict(demand)
 
     resources = [dict(r) for r in db.execute(text("""
-        SELECT r.*, c.id AS company_id, c.name AS company_name FROM resources r
+        SELECT r.*, c.id AS company_id, c.name AS company_name,
+               c.moq_qty, c.lead_days, c.oem_support, c.sample_support
+        FROM resources r
         JOIN companies c ON c.id = r.company_id
         WHERE r.status = '在供'
     """)).mappings()]

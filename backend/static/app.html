@@ -185,6 +185,13 @@
             <input type="file" id="cfile" accept=".csv,text/csv" style="display:none">
           </label>
         </div>
+        <div class="row" style="gap:16px;flex-wrap:wrap;margin:10px 0 4px;font-size:13px;color:var(--sub)">
+          <label><input type="checkbox" id="fOem"> 可代工</label>
+          <label><input type="checkbox" id="fSample"> 可打样</label>
+          <label>交期 ≤ <input id="fLead" type="number" min="0" placeholder="15" style="width:58px;padding:4px 6px;border:1px solid #d6dfeb;border-radius:7px"> 天</label>
+          <label>起订量 ≤ <input id="fMoq" type="number" min="0" placeholder="1000" style="width:78px;padding:4px 6px;border:1px solid #d6dfeb;border-radius:7px"> 件</label>
+          <button class="btn ghost" id="fReset">清空条件</button>
+        </div>
         <div class="muted" id="cinfo" style="margin-bottom:8px">—</div>
         <div id="clist"></div>
       </div>
@@ -459,6 +466,10 @@ async function searchCompanies() {
   if ($('cind').value) p.set('industry', $('cind').value);
   if ($('cprov').value) p.set('province', $('cprov').value);
   if ($('cscale') && $('cscale').value) p.set('scale', $('cscale').value);
+  if ($('fOem') && $('fOem').checked) p.set('oem', 'true');
+  if ($('fSample') && $('fSample').checked) p.set('sample', 'true');
+  if ($('fLead') && $('fLead').value !== '') p.set('max_lead', $('fLead').value);
+  if ($('fMoq') && $('fMoq').value !== '') p.set('max_moq', $('fMoq').value);
   const d = await api('/api/companies?' + p);
   const modeTxt = d.mode === 'and' ? '精确匹配' : (d.mode === 'or' ? '模糊匹配（已自动放宽）' : '条件筛选');
   let info = `共 ${d.total} 家 · ${modeTxt}`;
@@ -471,7 +482,8 @@ async function searchCompanies() {
   $('clist').innerHTML = `<table><thead><tr><th>企业</th><th>主营</th><th>规模</th><th>地区</th><th>相关度</th></tr></thead><tbody>` +
     d.items.map(c => `<tr data-cid="${c.id}" onclick="openCompany(${c.id})" style="cursor:pointer">
       <td>${c.name}<div>${(c.tags || []).slice(0, 4).map(t => `<span class="pill">${t}</span>`).join(' ')}</div></td>
-      <td class="muted">${c.main_products || '—'}</td>
+      <td class="muted">${c.main_products || '—'}${(c.moq_qty || c.lead_days)
+        ? `<div style="margin-top:4px;color:#94a3b8">${c.moq_qty ? '起订 ' + c.moq_qty + ' 件' : ''}${c.lead_days ? ' · 交期 ' + c.lead_days + ' 天' : ''}</div>` : ''}</td>
       <td><span class="pill ${c.scale === '大型' ? 'gray' : 'ok'}">${c.scale || '—'}</span></td>
       <td class="muted">${c.province} · ${c.city}</td>
       <td>${c.score ? `<b>${c.score}</b>` : '—'}</td></tr>`).join('') + '</tbody></table>';
@@ -621,6 +633,7 @@ window.openCompany = async id => {
       <tr><td class="muted">商务合作</td><td>${(c.moq_qty ? '起订 ' + c.moq_qty + ' 件' : '起订量未填')
         }${c.lead_days ? ' · 交期 ' + c.lead_days + ' 天' : ''}${c.monthly_capacity ? ' · ' + c.monthly_capacity : ''}${
         c.oem_support ? ' · <span class="pill ok">可代工</span>' : ''}${c.sample_support ? ' <span class="pill ok">可打样</span>' : ''}</td></tr>
+      <tr><td class="muted">资质</td><td>专利 ${c.patent_count || 0} 项${c.export_license ? ' · <span class="pill ok">有出口资质</span>' : ''}</td></tr>
       <tr><td class="muted">账期 / 价格</td><td>${c.payment_terms || '—'}${c.price_note ? ' · ' + c.price_note : ''}</td></tr>
       <tr><td class="muted">联系方式</td><td>${c.contact_phone ? c.contact_name + ' ' + (c.contact_position || '') + ' ' + c.contact_phone : '待企业认领后公开'}</td></tr>
       <tr><td class="muted">资源</td><td>${c.resources.length ? c.resources.map(r => r.title).join('、') : '暂无'}</td></tr>
@@ -927,6 +940,9 @@ function bindCompanyHover(root) {
           ['地区', `${c.province || ''} ${c.city || ''}`.trim() || '—'],
           ['主营', c.main_products || '—'],
           ['认证', c.certifications || '—'],
+          ['起订量', c.moq_qty ? c.moq_qty + ' 件' : '未填'],
+          ['交期', c.lead_days ? c.lead_days + ' 天' : '未填'],
+          ['可代工 / 打样', [c.oem_support ? '可代工' : '', c.sample_support ? '可打样' : ''].filter(Boolean).join(' · ') || '未填'],
           ['联系方式', c.contact_phone || (c.claimed ? '未公开' : '待企业认领')],
         ];
         card.innerHTML = `<h4>${c.name}</h4>` +
@@ -1034,6 +1050,14 @@ document.querySelectorAll('#menu button[data-view]').forEach(b => {
   b.onclick = () => gotoView(b.dataset.view);
 });
 $('csearch').onclick = searchCompanies;
+$('fReset').onclick = () => {
+  $('fOem').checked = false; $('fSample').checked = false;
+  $('fLead').value = ''; $('fMoq').value = '';
+  $('cq').value = ''; $('cscale').value = '';
+  searchCompanies();
+};
+['fOem', 'fSample'].forEach(id => $(id).addEventListener('change', searchCompanies));
+['fLead', 'fMoq'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') searchCompanies(); }));
 initCompanies();
 /* 回到上次停留的页面（切换账号后也不会跳回概览） */
 const lastView = (() => { try { return localStorage.getItem('app_view') || 'dashboard'; } catch (e) { return 'dashboard'; } })();

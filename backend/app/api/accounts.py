@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 import random
 from datetime import datetime
 
@@ -255,6 +256,32 @@ def update_company(body: CompanyPatch, user: User = Depends(current_user),
 
 
 # ---------------- 批量导入企业（Excel/CSV） ----------------
+ALIAS = {
+    "企业名称": ("企业名称", "name", "公司名称"),
+    "统一社会信用代码": ("统一社会信用代码", "信用代码", "credit_code"),
+    "法定代表人": ("法定代表人", "法人", "legal_person"),
+    "行业": ("行业", "企查查行业", "industry"),
+    "省": ("省", "省份", "province"),
+    "市": ("市", "城市", "city"),
+    "成立年份": ("成立年份", "成立日期", "founded_year"),
+    "注册资本万元": ("注册资本万元", "注册资本", "注册资本(万元)", "reg_capital"),
+    "员工数": ("员工数", "员工人数", "参保人数", "employees"),
+    "主营": ("主营", "主营产品", "main_products"),
+    "认证": ("认证", "资质", "certifications"),
+    "地址": ("地址", "注册地址", "address"),
+    "标签": ("标签", "tags"),
+    "规模": ("规模", "企业规模", "scale"),
+}
+
+
+def _pick(row: dict, key: str) -> str:
+    for alias in ALIAS.get(key, (key,)):
+        v = row.get(alias)
+        if v not in (None, ""):
+            return str(v).strip()
+    return ""
+
+
 def _parse_csv(raw: bytes) -> list[dict]:
     for enc in ("utf-8-sig", "gbk", "utf-8"):
         try:
@@ -286,31 +313,39 @@ async def import_companies(file: UploadFile = File(...),
     added = updated = skipped = 0
     errors: list[str] = []
     for i, row in enumerate(rows, 2):
-        name = (row.get("企业名称") or row.get("name") or "").strip()
+        name = _pick(row, "企业名称")
         if not name:
             continue
         vals = {
-            "credit_code": (row.get("统一社会信用代码") or "").strip() or None,
-            "legal_person": (row.get("法定代表人") or "").strip() or None,
-            "industry": (row.get("行业") or "").strip() or None,
-            "province": (row.get("省") or "").strip() or None,
-            "city": (row.get("市") or "").strip() or None,
-            "scale": (row.get("规模") or "").strip() or "未标注",
-            "main_products": (row.get("主营") or "").strip() or None,
-            "certifications": (row.get("认证") or "").strip() or None,
-            "address": (row.get("地址") or "").strip() or None,
+            "credit_code": _pick(row, "统一社会信用代码") or None,
+            "legal_person": _pick(row, "法定代表人") or None,
+            "industry": _pick(row, "行业") or None,
+            "province": _pick(row, "省") or None,
+            "city": _pick(row, "市") or None,
+            "scale": _pick(row, "规模") or "未标注",
+            "main_products": _pick(row, "主营") or None,
+            "certifications": _pick(row, "认证") or None,
+            "address": _pick(row, "地址") or None,
         }
         for k in ("founded_year", "employees"):
-            v = (row.get("成立年份") if k == "founded_year" else row.get("员工数") or "").strip()
-            vals[k] = int(v) if v.isdigit() else None
-        cap = (row.get("注册资本万元") or "").strip()
+            v = _pick(row, "成立年份" if k == "founded_year" else "员工数")
+            if k == "founded_year":
+                m = re.search(r"(19|20)\d{2}", v or "")
+                vals[k] = int(m.group(0)) if m else None
+            else:
+                m = re.search(r"\d+", (v or "").replace(",", ""))
+                vals[k] = int(m.group(0)) if m else None
+        cap = _pick(row, "注册资本万元")
         vals["reg_capital"] = float(cap) if cap.replace(".", "", 1).isdigit() else None
 
         hit = db.execute(text("SELECT id FROM companies WHERE name=:n"), {"n": name}).scalar()
         try:
             if hit:
-                sets = ", ".join(f"{k}=:{k}" for k in vals)
-                db.execute(text(f"UPDATE companies SET {sets} WHERE id=:cid"), {**vals, "cid": hit})
+                patch = {k: v for k, v in vals.items() if v is not None}
+                if patch:
+                    sets = ", ".join(f"{k}=:{k}" for k in patch)
+                    db.execute(text(f"UPDATE companies SET {sets} WHERE id=:cid"),
+                               {**patch, "cid": hit})
                 updated += 1
                 cid = hit
             else:
@@ -320,7 +355,7 @@ async def import_companies(file: UploadFile = File(...),
                                 f"VALUES (%s,{ph},'公开信息(导入)')"), (name, *vals.values()))
                 cid = db.execute(text("SELECT LAST_INSERT_ID()")).scalar()
                 added += 1
-            for t in [x.strip() for x in (row.get("标签") or "").split(";") if x.strip()]:
+            for t in [x.strip() for x in _pick(row, "标签").replace("；", ";").split(";") if x.strip()]:
                 db.execute(text("INSERT IGNORE INTO company_tags(company_id,tag,kind,weight) "
                                 "VALUES (:c,:t,'imported',9)"), {"c": cid, "t": t})
         except Exception as exc:
