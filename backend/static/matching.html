@@ -4,35 +4,38 @@
 <meta charset="utf-8">
 <title>资源撮合平台 · 演示</title>
 <style>
-  :root{--bd:#e2e8f0;--pri:#2563eb;--muted:#64748b;--ok:#16a34a;--warn:#d97706}
+  :root{--bd:#e2e8f0;--pri:#2563eb;--muted:#64748b;--ok:#16a34a;--warn:#d97706
+  --card:#fff;--field:#d6dfeb;--soft2:#f1f5f9;--ink-2:#3b4252;--sub2:#94a3b8;
+  --pri-weak:#eff6ff;--pri-line:#bfdbfe;
+}
   *{box-sizing:border-box}
-  body{margin:0;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;background:#f8fafc;color:#1e293b}
-  header{background:#fff;border-bottom:1px solid var(--bd);padding:12px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  body{margin:0;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;background:var(--soft2);color:#1e293b}
+  header{background:var(--card);border-bottom:0px solid var(--bd);padding:12px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
   header h1{font-size:16px;margin:0}
-  .badge{font-size:12px;background:#eff6ff;color:var(--pri);padding:2px 8px;border-radius:99px}
-  main{max-width:1180px;margin:20px auto;padding:0 18px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .badge{font-size:12px;background:var(--pri-weak);color:var(--pri);padding:2px 8px;border-radius:64px}
+  main{max-width:1180px;margin:20px auto;padding:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
   @media(max-width:900px){main{grid-template-columns:1fr}}
-  .card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:16px}
-  .card h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:600}
-  select,input,button{font:inherit;padding:7px 10px;border:1px solid var(--bd);border-radius:8px}
-  button{background:var(--pri);color:#fff;border-color:var(--pri);cursor:pointer}
-  button.ghost{background:#fff;color:var(--pri)}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:16px}
+  .card h2{font-size:12px;margin:0 0 8px;color:var(--muted);font-weight:600}
+  select,input,button{font:inherit;padding:8px 8px;border:1px solid var(--bd);border-radius:8px}
+  button{background:var(--pri);color:var(--card);border-color:var(--pri);cursor:pointer}
+  button.ghost{background:var(--card);color:var(--pri)}
   button:disabled{opacity:.5;cursor:not-allowed}
-  .item{border:1px solid #eef2f6;border-radius:8px;padding:10px;margin-bottom:8px;cursor:pointer;transition:.15s}
+  .item{border:1px solid #eef2f6;border-radius:8px;padding:8px;margin-bottom:8px;cursor:pointer;transition:.15s}
   .item:hover{border-color:var(--pri);background:#f8fbff}
-  .item.active{border-color:var(--pri);background:#eff6ff}
-  .item b{font-size:13px}
+  .item.active{border-color:var(--pri);background:var(--pri-weak)}
+  .item b{font-size:12px}
   .meta{color:var(--muted);font-size:12px}
-  .tag{display:inline-block;font-size:11px;background:#f1f5f9;border-radius:4px;padding:0 6px;margin-right:6px}
+  .tag{display:inline-block;font-size:12px;background:var(--soft2);border-radius:4px;padding:0 4px;margin-right:4px}
   .score{font-size:20px;font-weight:700;color:var(--pri)}
-  pre{white-space:pre-wrap;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;font-size:12px;line-height:1.7}
+  pre{white-space:pre-wrap;background:#0f172a;color:var(--line);padding:12px;border-radius:8px;font-size:12px;line-height:1.7}
   .full{grid-column:1/-1}
 </style>
 </head>
 <body>
 <header>
   <h1>资源撮合平台</h1>
-  <span class="badge">企业 ↔ 资源 ↔ 需求</span>
+  <span class="badge">企业 · 资源 · 需求</span>
   <select id="acct">
     <option value="admin|Admin@123">admin</option>
     <option value="manager01|Manager01@123">manager01</option>

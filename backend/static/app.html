@@ -13,191 +13,232 @@
         --radius:10px;--shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06)}
   [data-palette="jade"]{--pri:#0d9488;--pri2:#2dd4bf}
   [data-palette="amber"]{--pri:#d97706;--pri2:#fbbf24}
-  .pal{display:flex;gap:6px;margin:0 0 10px}
+  .pal{display:flex;gap:4px;margin:0 0 8px}
   .pal i{width:12px;height:12px;border-radius:50%;cursor:pointer;border:2px solid transparent}
-  .pal i.on{border-color:#e2e8f0}
+  .pal i.on{border-color:var(--line)}
   *{box-sizing:border-box}
   body{margin:0;font:14px/1.65 "Inter","Segoe UI","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--soft)}
   a{color:inherit;text-decoration:none}
   .layout{display:grid;grid-template-columns:212px 1fr;min-height:100vh}
   /* 左侧栏（千牛式：白底 + 选中浅蓝） */
-  aside{background:#fff;color:var(--ink);padding:14px 10px;position:sticky;top:0;height:100vh;
-        display:flex;flex-direction:column;border-right:1px solid var(--line)}
-  .brand{display:flex;align-items:center;gap:9px;color:var(--ink);font-weight:700;font-size:15px;padding:6px 10px 18px}
-  .brand i{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--pri),var(--pri2));display:inline-block}
-  .menu{display:flex;flex-direction:column;gap:2px;overflow:auto;scrollbar-width:thin;scrollbar-color:#dcdfe6 transparent}
+  aside{background:var(--card);color:var(--ink);padding:12px 8px;position:sticky;top:0;height:100vh;
+        display:flex;flex-direction:column;border-right:0px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:700;font-size:16px;padding:4px 8px 16px}
+  .brand i{width:26px;height:26px;border-radius:8px;background:var(--pri);display:inline-block}
+  .menu{display:flex;flex-direction:column;gap:2px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--field) transparent}
   .menu::-webkit-scrollbar{width:6px}
-  .menu::-webkit-scrollbar-thumb{background:#dcdfe6;border-radius:3px}
+  .menu::-webkit-scrollbar-thumb{background:var(--field);border-radius:2px}
   .menu::-webkit-scrollbar-track{background:transparent}
-  .menu button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:transparent;border:0;
-               color:#3b4252;padding:9px 12px;border-radius:8px;font:inherit;cursor:pointer;transition:.15s;position:relative}
-  .menu button:hover{background:#f4f6fa;color:var(--pri)}
+  .menu button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;border:0;
+               color:var(--ink-2);padding:8px 12px;border-radius:8px;font:inherit;cursor:pointer;transition:.15s;position:relative}
+  .menu button:hover{background:var(--soft);color:var(--pri)}
   .menu button.active{background:#e9f2ff;color:var(--pri);font-weight:600}
-  .menu button.active:before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--pri)}
+  .menu button.active:before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 2px 2px 0;background:var(--pri)}
   .menu .dot{width:5px;height:5px;border-radius:50%;background:#c2c8d2;flex:0 0 auto}
   .menu button.active .dot{background:var(--pri)}
-  .menu .grp{font-size:11px;letter-spacing:1px;color:#98a2b3;padding:14px 12px 6px}
+  .menu .grp{font-size:12px;letter-spacing:1px;color:#98a2b3;padding:12px 12px 4px}
   .menu .grp:first-child{padding-top:2px}
-  .side-foot{margin-top:auto;padding:12px 8px 4px;font-size:12px;color:var(--sub);border-top:1px solid var(--line)}
-  .side-foot .who{color:var(--ink);font-size:12.5px;margin-bottom:8px;font-weight:600}
-  .logout{background:#fff;border:1px solid #dcdfe6;color:#3b4252;border-radius:8px;padding:7px 10px;width:100%;cursor:pointer;font:inherit}
+  .side-foot{margin-top:auto;padding:12px 8px 4px;font-size:12px;color:var(--sub);border-top:0px solid var(--line)}
+  .side-foot .who{color:var(--ink);font-size:12px;margin-bottom:8px;font-weight:600}
+  .logout{background:var(--card);border:1px solid var(--field);color:var(--ink-2);border-radius:8px;padding:8px 8px;width:100%;cursor:pointer;font:inherit}
   .logout:hover{border-color:var(--pri);color:var(--pri)}
   /* 主区（千牛式白卡 + 浅灰底） */
-  main{padding:20px 24px 56px;min-width:0}
+  main{padding:20px 24px 48px;min-width:0}
   .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;
-       background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px;
-       position:sticky;top:10px;z-index:20;box-shadow:var(--shadow)}
-  .top .sub{color:var(--sub);font-size:12.5px;margin-top:3px}
+       background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;
+       position:sticky;top:8px;z-index:20}
+  .top .sub{color:var(--sub);font-size:12px;margin-top:2px}
   main{max-width:1560px}
-  .top h1{font-size:18px;margin:0;letter-spacing:-.2px;font-weight:600}
-  .top .hint{color:var(--sub);font-size:12.5px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow)}
-  .card h3{margin:0 0 12px;font-size:13.5px;color:#1f2329;font-weight:600;letter-spacing:0}
-  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
-  .kpi{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);transition:.18s}
+  .top h1{font-size:16px;margin:0;letter-spacing:-.2px;font-weight:600}
+  .top .hint{color:var(--sub);font-size:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px;margin-bottom:12px}
+  .card h3{margin:0 0 12px;font-size:12px;color:var(--ink);font-weight:600;letter-spacing:0}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px;transition:.18s}
   .kpi:hover{border-color:#c9ddff}
   .kpi b{display:block;font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
-  .kpi span{color:var(--sub);font-size:12.5px}
+  .kpi span{color:var(--sub);font-size:12px}
   table{width:100%;border-collapse:collapse}
-  th,td{text-align:left;padding:11px 10px;border-bottom:1px solid #f2f4f7;vertical-align:middle}
+  th,td{text-align:left;padding:12px 8px;border-bottom:0px solid #f2f4f7;vertical-align:middle}
   th{color:#8c939d;font-size:12px;font-weight:600;background:#fafbfc}
   tbody tr:hover{background:#f7faff}
   tr:last-child td{border-bottom:0}
   td .muted{font-size:12px;line-height:1.5}
-  .pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:4px;background:#eef4ff;color:var(--pri);white-space:nowrap;line-height:1.7}
-  .pill.gray{background:#f2f3f5;color:#646a73}
+  .pill{display:inline-block;font-size:12px;padding:0px 8px;border-radius:4px;background:#eef4ff;color:var(--pri);white-space:nowrap;line-height:1.7}
+  .pill.gray{background:#f2f3f5;color:var(--sub)}
   .pill.ok{background:#e8f7ee;color:#12885b}
-  .pill.warn{background:#fff7e6;color:#b76e00}
-  .pill.bad{background:#fff1f0;color:#cf1322}
-  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .pill.warn{background:var(--card)7e6;color:#b76e00}
+  .pill.bad{background:var(--card)1f0;color:#cf1322}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   input,select,button{font:inherit}
-  input,select{padding:8px 11px;border:1px solid #dcdfe6;border-radius:6px;background:#fff;transition:.15s}
+  input,select{padding:8px 12px;border:1px solid var(--field);border-radius:4px;background:var(--card);transition:.15s}
   input:focus,select:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 2px rgba(22,119,255,.12)}
-  .btn{background:var(--pri);color:#fff;border:1px solid var(--pri);padding:8px 16px;border-radius:6px;cursor:pointer;font-size:13.5px;transition:.15s}
+  .btn{background:var(--pri);color:var(--card);border:1px solid var(--pri);padding:8px 16px;border-radius:4px;cursor:pointer;font-size:12px;transition:.15s}
   .btn:hover{filter:brightness(1.06)}
-  .btn.ghost{background:#fff;color:#3b4252;border-color:#dcdfe6}
+  .btn.ghost{background:var(--card);color:var(--ink-2);border-color:var(--field)}
   .btn.ghost:hover{border-color:var(--pri);color:var(--pri);filter:none}
   .btn:disabled{opacity:.5;cursor:not-allowed}
   .hide{display:none!important}
-  .grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+  .grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}
   @media(max-width:1000px){.layout{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}aside{position:static;height:auto}}
   .timeline{list-style:none;padding:0;margin:0}
   .timeline li{position:relative;padding:0 0 16px 20px;border-left:2px solid #e5e7eb;margin-left:4px}
   .timeline li:last-child{border-color:transparent}
-  .timeline li:before{content:"";position:absolute;left:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--pri)}
-  .timeline b{display:block;font-size:13.5px}
-  .timeline span{color:var(--sub);font-size:12.5px}
-  pre{white-space:pre-wrap;background:#0b1220;color:#e2e8f0;padding:14px;border-radius:8px;font-size:12.5px;line-height:1.75}
-  .muted{color:var(--sub);font-size:12.5px}
+  .timeline li:before{content:"";position:absolute;left:0px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--card);border:2px solid var(--pri)}
+  .timeline b{display:block;font-size:12px}
+  .timeline span{color:var(--sub);font-size:12px}
+  pre{white-space:pre-wrap;background:var(--ink);color:var(--line);padding:12px;border-radius:8px;font-size:12px;line-height:1.75}
+  .muted{color:var(--sub);font-size:12px}
   /* 悬停放大：企业信息预览卡 */
-  .hovercard{position:fixed;z-index:80;width:352px;background:#fff;border:1px solid var(--line);
-             border-radius:14px;box-shadow:0 18px 44px rgba(10,16,24,.18);padding:16px 18px;
-             display:none;pointer-events:none;font-size:13px;line-height:1.75;color:var(--ink)}
+  .hovercard{position:fixed;z-index:80;width:min(352px,86vw);background:var(--card);border:1px solid var(--line);
+             border-radius:12px;padding:16px 16px;
+             display:none;pointer-events:none;font-size:12px;line-height:1.75;color:var(--ink)}
   .hovercard.show{display:block}
-  .hovercard h4{margin:0 0 8px;font-size:15.5px;line-height:1.4}
+  .hovercard h4{margin:0 0 8px;font-size:16px;line-height:1.4}
   .hovercard .kv{display:flex;gap:8px;color:var(--sub)}
   .hovercard .kv b{color:var(--ink);font-weight:600}
-  .hovercard .tags{margin-top:9px;display:flex;gap:6px;flex-wrap:wrap}
-  .hovercard .hint{margin-top:9px;color:#94a3b8;font-size:11.5px}
+  .hovercard .tags{margin-top:8px;display:flex;gap:4px;flex-wrap:wrap}
+  .hovercard .hint{margin-top:8px;color:var(--sub2);font-size:12px}
   /* 联想下拉 + 弹层 */
   .search-wrap{position:relative;flex:1;min-width:240px}
-  .suggest{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 28px rgba(11,18,32,.10);z-index:40;overflow:hidden}
-  .suggest div{padding:9px 12px;cursor:pointer;font-size:13.5px}
-  .suggest div:hover{background:#eff6ff}
-  .suggest .g{color:var(--sub);font-size:11.5px;padding:6px 12px;background:#f8fafc}
+  .suggest{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--card);border:1px solid var(--line);border-radius:8px;z-index:40;overflow:hidden}
+  .suggest div{padding:8px 12px;cursor:pointer;font-size:12px}
+  .suggest div:hover{background:var(--pri-weak)}
+  .suggest .g{color:var(--sub);font-size:12px;padding:4px 12px;background:var(--soft2)}
   .mask{position:fixed;inset:0;background:rgba(11,18,32,.45);display:none;align-items:center;justify-content:center;z-index:60}
   .mask.show{display:flex}
-  .modal{background:#fff;border-radius:14px;padding:22px;width:620px;max-width:94vw;max-height:86vh;overflow:auto}
-  .modal h3{margin:0;font-size:17px}
+  .modal{background:var(--card);border-radius:12px;padding:20px;width:min(620px,92vw);max-height:86vh;overflow:auto}
+  .modal h3{margin:0;font-size:16px}
 
   /* 状态 Tab（聚水潭式） */
-  .tab{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 14px;cursor:pointer;font:inherit;font-size:13px;color:var(--ink2)}
+  .tab{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px;cursor:pointer;font:inherit;font-size:12px;color:var(--ink2)}
   .tab:hover{border-color:var(--pri);color:var(--pri)}
-  .tab.on{background:var(--pri);border-color:var(--pri);color:#fff}
+  .tab.on{background:var(--pri);border-color:var(--pri);color:var(--card)}
 
   /* 企业主页 */
-  .co-hero{border-radius:16px;padding:26px 28px;color:#fff;
-           background:linear-gradient(120deg,var(--pri),var(--pri2));display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  .co-hero{border-radius:16px;padding:24px 24px;color:var(--card);
+           background:var(--pri);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   .co-hero h2{margin:0 0 8px;font-size:24px}
-  .co-hero .sub{opacity:.9;font-size:13.5px}
-  .co-hero .acts{display:flex;gap:10px;align-items:flex-start}
-  .co-hero .acts button{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);color:#fff}
-  .co-hero .acts button.primary{background:#fff;color:var(--pri);border-color:#fff;font-weight:600}
+  .co-hero .sub{opacity:.9;font-size:12px}
+  .co-hero .acts{display:flex;gap:8px;align-items:flex-start}
+  .co-hero .acts button{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);color:var(--card)}
+  .co-hero .acts button.primary{background:var(--card);color:var(--pri);border-color:var(--card);font-weight:600}
   .co-hero .acts button.primary:hover{color:var(--pri)}
   .co-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin-top:16px}
-  .co-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}
-  .co-card h3{margin:0 0 12px;font-size:14px;color:var(--sub);font-weight:600;letter-spacing:.4px}
-  .co-kv{display:grid;grid-template-columns:96px 1fr;gap:8px 12px;font-size:13.5px}
+  .co-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+  .co-card h3{margin:0 0 12px;font-size:12px;color:var(--sub);font-weight:600;letter-spacing:.4px}
+  .co-kv{display:grid;grid-template-columns:96px 1fr;gap:8px 12px;font-size:12px}
   .co-kv .k{color:var(--sub)}
-  .co-phone{font-size:22px;font-weight:700;color:var(--pri);letter-spacing:.5px;font-variant-numeric:tabular-nums}
-  .co-tabs{display:flex;gap:8px;margin:16px 0 10px}
-  .ctx{position:fixed;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 16px 34px rgba(11,18,32,.16);
-       padding:6px;display:none;z-index:90;min-width:188px}
+  .co-phone{font-size:20px;font-weight:700;color:var(--pri);letter-spacing:.5px;font-variant-numeric:tabular-nums}
+  .co-tabs{display:flex;gap:8px;margin:16px 0 8px}
+  .ctx{position:fixed;background:var(--card);border:1px solid var(--line);border-radius:8px;
+       padding:4px;display:none;z-index:90;min-width:188px}
   .ctx.show{display:block}
-  .ctx button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:9px 12px;border-radius:7px;cursor:pointer;font:inherit;font-size:13.5px;color:var(--ink)}
-  .ctx button:hover{background:color-mix(in srgb, var(--pri) 10%, #fff);color:var(--pri)}
-  .ctx .sep{height:1px;background:var(--line);margin:5px 4px}
-  .ctx .hint{padding:7px 12px;font-size:11.5px;color:#94a3b8}
+  .ctx button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 12px;border-radius:8px;cursor:pointer;font:inherit;font-size:12px;color:var(--ink)}
+  .ctx button:hover{background:color-mix(in srgb, var(--pri) 10%, var(--card));color:var(--pri)}
+  .ctx .sep{height:1px;background:var(--line);margin:4px 4px}
+  .ctx .hint{padding:8px 12px;font-size:12px;color:var(--sub2)}
 
   /* 聊天 */
-  .chat-wrap{display:grid;grid-template-columns:290px 1fr;gap:14px;align-items:start}
-  .thread{display:flex;gap:10px;padding:11px 12px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+  .chat-wrap{display:grid;grid-template-columns:290px 1fr;gap:12px;align-items:start}
+  .thread{display:flex;gap:8px;padding:12px 12px;border-radius:8px;cursor:pointer;border:1px solid transparent}
   .thread:hover{background:#f7f9fc}
-  .thread.on{background:#eff6ff;border-color:#bfdbfe}
+  .thread.on{background:var(--pri-weak);border-color:var(--pri-line)}
   .thread .t{flex:1;min-width:0}
-  .thread .name{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .thread .name{font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .thread .last{color:var(--sub);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .thread .dot2{width:8px;height:8px;border-radius:50%;background:#ef4444;flex:0 0 auto;margin-top:6px}
+  .thread .dot2{width:8px;height:8px;border-radius:50%;background:#ef4444;flex:0 0 auto;margin-top:4px}
   .bubble-row{display:flex;margin:8px 0}
   .bubble-row.mine{justify-content:flex-end}
-  .bubble{max-width:74%;border-radius:12px;padding:9px 13px;font-size:13.5px;line-height:1.6;background:#fff;border:1px solid var(--line)}
-  .bubble-row.mine .bubble{background:var(--pri);color:#fff;border-color:var(--pri)}
-  .bubble .meta{font-size:11px;opacity:.65;margin-top:3px}
+  .bubble{max-width:74%;border-radius:12px;padding:8px 12px;font-size:12px;line-height:1.6;background:var(--card);border:1px solid var(--line)}
+  .bubble-row.mine .bubble{background:var(--pri);color:var(--card);border-color:var(--pri)}
+  .bubble .meta{font-size:12px;opacity:.65;margin-top:2px}
   /* 通用对话框（替代浏览器 prompt/confirm） */
-  .dlg-mask{position:fixed;inset:0;background:rgba(11,18,32,.45);display:none;align-items:center;justify-content:center;z-index:95;backdrop-filter:blur(2px)}
+  .dlg-mask{position:fixed;inset:0;background:rgba(11,18,32,.45);display:none;align-items:center;justify-content:center;z-index:95;}
   .dlg-mask.show{display:flex}
-  .dlg{background:#fff;border-radius:16px;width:420px;max-width:92vw;box-shadow:0 24px 60px rgba(11,18,32,.28);overflow:hidden}
-  .dlg-h{padding:18px 22px 0;font-size:16px;font-weight:600}
-  .dlg-h .sub{display:block;margin-top:6px;font-size:12.5px;color:var(--sub);font-weight:400;line-height:1.6}
-  .dlg-b{padding:14px 22px 4px}
-  .dlg-b label{display:block;font-size:12.5px;color:var(--sub);margin:0 0 6px}
-  .dlg-b .f{margin-bottom:13px}
-  .dlg-b input,.dlg-b select,.dlg-b textarea{width:100%;padding:10px 12px;border:1px solid #d6dfeb;border-radius:10px;font:inherit;background:#fff;transition:.15s}
+  .dlg{background:var(--card);border-radius:16px;width:min(420px,92vw);max-width:92vw;overflow:hidden}
+  .dlg-h{padding:16px 20px 0;font-size:16px;font-weight:600}
+  .dlg-h .sub{display:block;margin-top:4px;font-size:12px;color:var(--sub);font-weight:400;line-height:1.6}
+  .dlg-b{padding:12px 20px 4px}
+  .dlg-b label{display:block;font-size:12px;color:var(--sub);margin:0 0 4px}
+  .dlg-b .f{margin-bottom:12px}
+  .dlg-b input,.dlg-b select,.dlg-b textarea{width:100%;padding:8px 12px;border:1px solid var(--field);border-radius:8px;font:inherit;background:var(--card);transition:.15s}
   .dlg-b input:focus,.dlg-b select:focus,.dlg-b textarea:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb, var(--pri) 14%, transparent)}
-  .dlg-check{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;margin-bottom:8px;cursor:pointer;font-size:13.5px}
+  .dlg-check{display:flex;align-items:center;gap:8px;padding:8px 8px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;cursor:pointer;font-size:12px}
   .dlg-check input{width:auto;margin:0}
   .dlg-checks{max-height:220px;overflow:auto}
-  .dlg-f{padding:12px 22px 20px;display:flex;justify-content:flex-end;gap:10px}
+  .dlg-f{padding:12px 20px 20px;display:flex;justify-content:flex-end;gap:8px}
   /* 千牛式磁贴 */
-  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px;margin-bottom:14px}
-  .tile{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px 14px;
-        cursor:pointer;transition:.18s;box-shadow:var(--shadow);position:relative;overflow:hidden}
-  .tile:hover{transform:translateY(-2px);border-color:#c9ddff;box-shadow:0 6px 18px rgba(22,119,255,.10)}
-  .tile .ic{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;background:#eef4ff;color:var(--pri)}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px;margin-bottom:12px}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px 12px;
+        cursor:pointer;transition:.18s;position:relative;overflow:hidden}
+  .tile:hover{transform:translateY(-2px);border-color:#c9ddff;}
+  .tile .ic{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;background:#eef4ff;color:var(--pri)}
   .tile .ic svg{width:18px;height:18px}
-  .tile b{display:block;font-size:22px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
-  .tile .lb{color:var(--sub);font-size:12.5px;margin-top:2px}
-  .tile .tag{position:absolute;right:12px;top:12px;font-size:11px;padding:1px 7px;border-radius:4px;background:#fff1f0;color:#cf1322}
-  .tile.ghost{background:linear-gradient(135deg,#f7faff,#eef4ff);border-style:dashed}
+  .tile b{display:block;font-size:20px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+  .tile .lb{color:var(--sub);font-size:12px;margin-top:2px}
+  .tile .tag{position:absolute;right:12px;top:12px;font-size:12px;padding:0px 8px;border-radius:4px;background:var(--card)1f0;color:#cf1322}
+  .tile.ghost{background:#f6f9ff;border-style:dashed}
   .tile.ghost:hover{border-color:var(--pri)}
 
   /* 空状态 */
   .empty{text-align:center;padding:40px 20px;color:var(--sub)}
-  .empty svg{width:76px;height:76px;opacity:.9;margin-bottom:10px}
-  .empty b{display:block;color:var(--ink);font-size:14.5px;font-weight:600;margin-bottom:6px}
-  .empty p{margin:0 0 14px;font-size:13px;line-height:1.7}
-  .empty .btn{font-size:13px}
+  .empty svg{width:76px;height:76px;opacity:.9;margin-bottom:8px}
+  .empty b{display:block;color:var(--ink);font-size:16px;font-weight:600;margin-bottom:4px}
+  .empty p{margin:0 0 12px;font-size:12px;line-height:1.7}
+  .empty .btn{font-size:12px}
 
   /* 骨架屏 */
-  .skel{background:linear-gradient(90deg,#eef1f5 25%,#f6f8fb 37%,#eef1f5 63%);
-        background-size:400% 100%;animation:sk 1.2s ease-in-out infinite;border-radius:6px}
-  @keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
-  .skel-line{height:12px;margin:9px 0}
-  .skel-row{display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid #f2f4f7}
+  .skel{background:#eef1f5;animation:skpulse 1.4s ease-in-out infinite;border-radius:4px}
+  @keyframes skpulse{0%,100%{opacity:1}50%{opacity:.55}}
+  .skel-line{height:12px;margin:8px 0}
+  .skel-row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:0px solid #f2f4f7}
   .skel-rows .skel-row:last-child{border-bottom:0}
   .skel-badge{width:56px;height:20px;border-radius:4px;flex:0 0 auto}
   .skel-tile{height:104px;border-radius:var(--radius)}
 
+
+  :focus-visible{outline:2px solid var(--pri, #1677ff);outline-offset:2px}
+  button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+    outline:2px solid var(--pri, #1677ff);outline-offset:2px}
+  @media (prefers-reduced-motion: reduce){
+    *,*:before,*:after{animation-duration:.01ms !important;animation-iteration-count:1 !important;
+      transition-duration:.01ms !important;scroll-behavior:auto !important}
+  }
+
+  .tiles > .tile:nth-child(1){grid-column:span 2}
+  .tiles > .tile:nth-child(1) b{font-size:32px}
+  @media(max-width:720px){.tiles > .tile:nth-child(1){grid-column:span 1}}
+
+  /* 移动端：侧栏变顶部横向导航，表格可横滑 */
+  @media (max-width: 900px){
+    .layout{grid-template-columns:1fr}
+    aside{position:sticky;top:0;height:auto;flex-direction:row;align-items:center;
+          padding:8px;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto;z-index:30}
+    .brand{padding:4px 8px;flex:0 0 auto}
+    .menu{flex-direction:row;gap:4px;overflow-x:auto;scrollbar-width:none}
+    .menu::-webkit-scrollbar{display:none}
+    .menu .grp{display:none}
+    .menu button{white-space:nowrap;padding:8px 12px}
+    .side-foot{display:none}
+    main{padding:12px;max-width:none}
+    .top{position:static}
+    /* 关键：网格子项允许收缩，宽表格在卡片内部横滑，而不是撑破页面 */
+    .grid2{grid-template-columns:1fr}
+    .grid2 > *, .kpis > *, .tiles > *{min-width:0}
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .tiles{grid-template-columns:repeat(2,1fr)}
+    .tiles > .tile:nth-child(1){grid-column:span 2}
+    .card{overflow-x:auto;padding:12px}
+    table{display:block;overflow-x:auto;white-space:nowrap;max-width:100%}
+    .co-grid{grid-template-columns:1fr}
+    .chat-wrap{grid-template-columns:1fr}
+  }
+  @media (max-width: 560px){
+    .kpis,.tiles{grid-template-columns:1fr}
+    .tiles > .tile:nth-child(1){grid-column:span 1}
+    .top{flex-direction:column;align-items:flex-start;gap:8px}
+  }
 </style>
 </head>
 <body>
@@ -238,7 +279,7 @@
     <div class="top">
       <div><h1 id="title">概览</h1><div class="sub" id="pageSub"></div></div>
       <div class="row">
-        <button class="btn ghost" id="topWall" onclick="location.href='/wall'">需求墙 ↗</button>
+        <button class="btn ghost" id="topWall" onclick="location.href='/wall'">需求墙 ›</button>
         <span class="pill warn" title="企业信息取自公开工商信息；资源/需求/合同为教学演示数据">演示数据</span>
         <select id="quickSwitch" title="演示用：快速切换账号">
           <option value="">切换账号…</option>
@@ -313,7 +354,7 @@
 我们需要采购 10000mAh 聚合物电芯，月需 30 万只；
 另外找注塑模具厂做充电宝外壳，月 5 万套。
 我们厂可以承接 PCB 贴片代工，500 片起订；
-也提供跨境物流东南亚专线服务。" style="width:100%;min-height:110px;padding:11px;border:1px solid #d6dfeb;border-radius:10px;font:inherit"></textarea>
+也提供跨境物流东南亚专线服务。" style="width:100%;min-height:110px;padding:11px;border:1px solid var(--field);border-radius:10px;font:inherit"></textarea>
           <div class="row" style="margin-top:10px">
             <button class="btn primary" id="pubParse">AI 拆分成多条</button>
             <button class="btn" id="pubClear">清空</button>
@@ -361,7 +402,7 @@
             <p class="muted">左侧点一条会话开始沟通</p>
           </div>
           <div style="display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--line)">
-            <input id="chatInput2" placeholder="输入消息，回车发送" style="flex:1;padding:10px 12px;border:1px solid #d6dfeb;border-radius:9px">
+            <input id="chatInput2" placeholder="输入消息，回车发送" style="flex:1;padding:10px 12px;border:1px solid var(--field);border-radius:9px">
             <button class="btn primary" id="chatSend2">发送</button>
           </div>
         </div>
@@ -390,8 +431,8 @@
         <div class="row" style="gap:16px;flex-wrap:wrap;margin:10px 0 4px;font-size:13px;color:var(--sub)">
           <label><input type="checkbox" id="fOem"> 可代工</label>
           <label><input type="checkbox" id="fSample"> 可打样</label>
-          <label>交期 ≤ <input id="fLead" type="number" min="0" placeholder="15" style="width:58px;padding:4px 6px;border:1px solid #d6dfeb;border-radius:7px"> 天</label>
-          <label>起订量 ≤ <input id="fMoq" type="number" min="0" placeholder="1000" style="width:78px;padding:4px 6px;border:1px solid #d6dfeb;border-radius:7px"> 件</label>
+          <label>交期 ≤ <input id="fLead" type="number" min="0" placeholder="15" style="width:58px;padding:4px 6px;border:1px solid var(--field);border-radius:7px"> 天</label>
+          <label>起订量 ≤ <input id="fMoq" type="number" min="0" placeholder="1000" style="width:78px;padding:4px 6px;border:1px solid var(--field);border-radius:7px"> 件</label>
           <button class="btn ghost" id="fReset">清空条件</button>
         </div>
         <div class="muted" id="cinfo" style="margin-bottom:8px">—</div>
@@ -472,13 +513,13 @@
         <h3>意见反馈 / 软件问题</h3>
         <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
           <div><div class="muted" style="margin-bottom:4px">类型</div>
-            <select id="fbType" style="padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px">
+            <select id="fbType" style="padding:9px 11px;border:1px solid var(--field);border-radius:9px">
               <option>功能建议</option><option>软件问题</option><option>数据有误</option><option>其他</option>
             </select></div>
           <div style="flex:1;min-width:280px"><div class="muted" style="margin-bottom:4px">问题描述</div>
-            <input id="fbText" placeholder="例如：批量发布导入 CSV 时中文表头识别失败" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit"></div>
+            <input id="fbText" placeholder="例如：批量发布导入 CSV 时中文表头识别失败" style="width:100%;padding:9px 11px;border:1px solid var(--field);border-radius:9px;font:inherit"></div>
           <div><div class="muted" style="margin-bottom:4px">联系方式（选填）</div>
-            <input id="fbContact" style="padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit;width:150px"></div>
+            <input id="fbContact" style="padding:9px 11px;border:1px solid var(--field);border-radius:9px;font:inherit;width:150px"></div>
           <button class="btn primary" id="fbSend">提交反馈</button>
         </div>
         <div id="fbList" class="muted" style="margin-top:12px">加载中…</div>
@@ -491,13 +532,13 @@
         <h3>账号信息</h3>
         <div class="row" style="gap:14px;flex-wrap:wrap;align-items:flex-end">
           <div><div class="muted" style="margin-bottom:4px">登录账号</div>
-            <input id="stUsername" disabled style="padding:9px 11px;border:1px solid #e2e8f0;border-radius:9px;font:inherit;background:#f8fafc;width:160px"></div>
+            <input id="stUsername" disabled style="padding:9px 11px;border:1px solid var(--line);border-radius:9px;font:inherit;background:var(--soft2);width:160px"></div>
           <div><div class="muted" style="margin-bottom:4px">姓名</div>
-            <input id="pfName" style="padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit"></div>
+            <input id="pfName" style="padding:9px 11px;border:1px solid var(--field);border-radius:9px;font:inherit"></div>
           <div><div class="muted" style="margin-bottom:4px">职位</div>
-            <input id="pfPosition" placeholder="如 采购经理" style="padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit;width:140px"></div>
+            <input id="pfPosition" placeholder="如 采购经理" style="padding:9px 11px;border:1px solid var(--field);border-radius:9px;font:inherit;width:140px"></div>
           <div><div class="muted" style="margin-bottom:4px">邮箱</div>
-            <input id="pfEmail" placeholder="选填" style="padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit"></div>
+            <input id="pfEmail" placeholder="选填" style="padding:9px 11px;border:1px solid var(--field);border-radius:9px;font:inherit"></div>
           <button class="btn primary" id="pfSave">保存资料</button>
         </div>
         <p class="muted" id="pfMeta" style="margin:12px 0 0"></p>
@@ -541,12 +582,12 @@
 </div></div>
 
     <!-- 报价弹窗 -->
-    <div class="mask" id="pwdMask"><div class="modal" style="width:480px">
+    <div class="mask" id="pwdMask"><div class="modal" style="width:min(480px,92vw)">
   <h3>修改密码</h3>
   <div class="row" style="gap:6px;margin:10px 0 16px;font-size:12px;color:var(--sub)">
-    <span id="pwdStep1" style="flex:1;text-align:center;padding:6px;border-radius:8px;background:#eff6ff;color:var(--pri);font-weight:600">1 验证身份</span>
-    <span id="pwdStep2" style="flex:1;text-align:center;padding:6px;border-radius:8px;background:#f1f5f9">2 设置新密码</span>
-    <span id="pwdStep3" style="flex:1;text-align:center;padding:6px;border-radius:8px;background:#f1f5f9">3 完成</span>
+    <span id="pwdStep1" style="flex:1;text-align:center;padding:6px;border-radius:8px;background:var(--pri-weak);color:var(--pri);font-weight:600">1 验证身份</span>
+    <span id="pwdStep2" style="flex:1;text-align:center;padding:6px;border-radius:8px;background:var(--soft2)">2 设置新密码</span>
+    <span id="pwdStep3" style="flex:1;text-align:center;padding:6px;border-radius:8px;background:var(--soft2)">3 完成</span>
   </div>
 
   <div id="pwdPane1">
@@ -555,7 +596,7 @@
     <div id="pwdCodeBox" class="hide" style="margin-top:14px">
       <div class="row" style="gap:10px;align-items:flex-end">
         <div style="flex:1"><div class="muted" style="margin-bottom:4px">验证码</div>
-          <input id="pwdCode" placeholder="6 位数字" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit"></div>
+          <input id="pwdCode" placeholder="6 位数字" style="width:100%;padding:9px 11px;border:1px solid var(--field);border-radius:9px;font:inherit"></div>
         <button class="btn" id="pwdSendCode">获取验证码</button>
       </div>
       <p class="muted" id="pwdCodeHint" style="margin:8px 0 0"></p>
@@ -563,18 +604,18 @@
     </div>
     <div id="pwdCompanyBox" class="hide" style="margin-top:14px">
       <div class="muted" style="margin-bottom:4px">企业名称</div>
-      <input id="pwdCompanyName" placeholder="填写你所属企业的完整名称" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit">
+      <input id="pwdCompanyName" placeholder="填写你所属企业的完整名称" style="width:100%;padding:9px 11px;border:1px solid var(--field);border-radius:9px;font:inherit">
       <div class="muted" style="margin:10px 0 4px">企业联系电话后四位</div>
-      <input id="pwdCompanyTail" maxlength="4" placeholder="4 位数字" style="width:120px;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit">
+      <input id="pwdCompanyTail" maxlength="4" placeholder="4 位数字" style="width:120px;padding:9px 11px;border:1px solid var(--field);border-radius:9px;font:inherit">
       <div class="row" style="margin-top:12px"><button class="btn primary" id="pwdVerifyCompany">下一步</button></div>
     </div>
   </div>
 
   <div id="pwdPane2" class="hide">
     <div class="muted" style="margin-bottom:4px">新密码（≥6 位）</div>
-    <input id="pwdNew1" type="password" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit">
+    <input id="pwdNew1" type="password" style="width:100%;padding:9px 11px;border:1px solid var(--field);border-radius:9px;font:inherit">
     <div class="muted" style="margin:10px 0 4px">确认新密码</div>
-    <input id="pwdNew2" type="password" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit">
+    <input id="pwdNew2" type="password" style="width:100%;padding:9px 11px;border:1px solid var(--field);border-radius:9px;font:inherit">
     <div class="row" style="margin-top:14px">
       <button class="btn primary" id="pwdSubmit">确认修改</button>
       <button class="btn" id="pwdBack">返回</button>
@@ -582,7 +623,7 @@
   </div>
 
   <div id="pwdPane3" class="hide" style="text-align:center;padding:20px 0">
-    <div style="font-size:34px">✅</div>
+    <div style="font-size:28px;color:var(--ok);font-weight:700">OK</div>
     <p><b>密码已修改</b></p>
     <p class="muted">下次登录请使用新密码</p>
     <button class="btn primary" id="pwdDone">知道了</button>
@@ -593,30 +634,30 @@
   </div>
 </div></div>
 
-<div class="mask" id="qmask"><div class="modal" style="width:440px">
+<div class="mask" id="qmask"><div class="modal" style="width:min(440px,92vw)">
       <h3>提交报价</h3>
       <p class="muted" id="qHint" style="margin:0 0 12px"></p>
       <div class="row" style="gap:10px">
         <div style="flex:1"><div class="muted" style="margin-bottom:4px">单价（元）</div>
-          <input id="qPrice" type="number" step="0.01" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px"></div>
+          <input id="qPrice" type="number" step="0.01" style="width:100%;padding:9px 11px;border:1px solid var(--field);border-radius:9px"></div>
         <div style="flex:1"><div class="muted" style="margin-bottom:4px">起订量</div>
-          <input id="qMoq" type="number" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px"></div>
+          <input id="qMoq" type="number" style="width:100%;padding:9px 11px;border:1px solid var(--field);border-radius:9px"></div>
       </div>
       <div class="row" style="gap:10px;margin-top:10px">
         <div style="flex:1"><div class="muted" style="margin-bottom:4px">交期（天）</div>
-          <input id="qLead" type="number" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px"></div>
+          <input id="qLead" type="number" style="width:100%;padding:9px 11px;border:1px solid var(--field);border-radius:9px"></div>
         <div style="flex:1"><div class="muted" style="margin-bottom:4px">报价有效期（天）</div>
-          <input id="qValid" type="number" value="30" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px"></div>
+          <input id="qValid" type="number" value="30" style="width:100%;padding:9px 11px;border:1px solid var(--field);border-radius:9px"></div>
       </div>
       <div style="margin-top:10px"><div class="muted" style="margin-bottom:4px">账期</div>
-        <input id="qPay" placeholder="预付30% / 月结30天" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px"></div>
+        <input id="qPay" placeholder="预付30% / 月结30天" style="width:100%;padding:9px 11px;border:1px solid var(--field);border-radius:9px"></div>
       <div style="margin-top:10px"><div class="muted" style="margin-bottom:4px">备注</div>
-        <input id="qNote" placeholder="含打样 / 含税 / 不含运费" style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px"></div>
+        <input id="qNote" placeholder="含打样 / 含税 / 不含运费" style="width:100%;padding:9px 11px;border:1px solid var(--field);border-radius:9px"></div>
       <div class="row" style="margin-top:16px"><button class="btn primary" id="qSubmit">提交报价</button><button class="btn" id="qCancel">取消</button></div>
     </div></div>
 
     <!-- 合同详情 -->
-    <div class="mask" id="cmask"><div class="modal" style="width:600px;max-height:86vh;overflow:auto">
+    <div class="mask" id="cmask"><div class="modal" style="width:min(600px,92vw);max-height:86vh;overflow:auto">
       <h3 id="cTitle">合同</h3>
       <div id="cBody" class="muted">加载中…</div>
       <div class="row" style="margin-top:16px"><button class="btn" id="cClose">关闭</button></div>
@@ -662,7 +703,7 @@ function toast(msg) {
   if (!el) {
     el = document.createElement('div');
     el.id = '__toast';
-    el.style.cssText = 'position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:#0b1220;color:#fff;padding:11px 18px;border-radius:10px;font-size:13.5px;z-index:99;box-shadow:0 12px 30px rgba(0,0,0,.25);opacity:0;transition:.25s';
+    el.style.cssText = 'position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:11px 18px;border-radius:10px;font-size:13.5px;z-index:99;;opacity:0;transition:.25s';
     document.body.appendChild(el);
   }
   el.textContent = msg;
@@ -760,7 +801,7 @@ async function viewDashboard() {
   $('finBrief').innerHTML = `
     <table><tbody>
       <tr><td>应收总额</td><td style="text-align:right"><b>${money(fin.due)}</b></td></tr>
-      <tr><td>已收</td><td style="text-align:right;color:#16a34a"><b>${money(fin.paid)}</b></td></tr>
+      <tr><td>已收</td><td style="text-align:right;color:var(--ok)"><b>${money(fin.paid)}</b></td></tr>
       <tr><td>未收</td><td style="text-align:right"><b>${money(fin.outstanding)}</b></td></tr>
       <tr><td>逾期笔数</td><td style="text-align:right"><b>${fin.overdue_count} 笔 / ${money(fin.overdue_amount)}</b></td></tr>
     </tbody></table>`;
@@ -823,7 +864,7 @@ async function loadChat(dealId) {
       box.innerHTML = d.items.map(m => {
         const mine = m.from_user_id === d.me;
         return `<div style="display:flex;justify-content:${mine ? 'flex-end' : 'flex-start'};margin:6px 0">
-          <div style="max-width:76%;background:${mine ? 'var(--pri)' : '#fff'};color:${mine ? '#fff' : 'var(--ink)'};
+          <div style="max-width:76%;background:${mine ? 'var(--pri)' : 'var(--card)'};color:${mine ? 'var(--card)' : 'var(--ink)'};
                       border:1px solid ${mine ? 'var(--pri)' : 'var(--line)'};border-radius:12px;padding:8px 12px;font-size:13px">
             ${!mine ? `<div style="font-size:11px;opacity:.7;margin-bottom:2px">${m.sender_company || ''} ${m.sender_name || ''}</div>` : ''}
             ${m.body}
@@ -934,7 +975,7 @@ async function searchCompanies() {
       d.items.map(c => `<tr data-cid="${c.id}" onclick="openCompany(${c.id})" style="cursor:pointer">
       <td>${c.name}<div>${(c.tags || []).slice(0, 4).map(t => `<span class="pill">${t}</span>`).join(' ')}</div></td>
       <td class="muted">${c.main_products || '—'}${(c.moq_qty || c.lead_days)
-        ? `<div style="margin-top:4px;color:#94a3b8">${c.moq_qty ? '起订 ' + c.moq_qty + ' 件' : ''}${c.lead_days ? ' · 交期 ' + c.lead_days + ' 天' : ''}</div>` : ''}</td>
+        ? `<div style="margin-top:4px;color:var(--sub2)">${c.moq_qty ? '起订 ' + c.moq_qty + ' 件' : ''}${c.lead_days ? ' · 交期 ' + c.lead_days + ' 天' : ''}</div>` : ''}</td>
       <td><span class="pill ${c.scale === '大型' ? 'gray' : 'ok'}">${c.scale || '—'}</span></td>
       <td class="muted">${c.province} · ${c.city}</td>
       <td>${c.score ? `<b>${c.score}</b>` : '—'}</td></tr>`).join('') + '</tbody></table>'
@@ -965,7 +1006,7 @@ window.runMatch = async id => {
   window.__lastDemand = d.demand;
   $('scriptCard').classList.add('hide');
   $('matchOut').innerHTML = `<div class="muted">命中 ${d.count} 条 · ${d.elapsed_ms}ms · 降级=${{'true':'是','false':'否'}[String(d.degraded)]}</div>` +
-    d.matches.map(m => `<div data-cid="${m.supplier_company_id}" style="border-bottom:1px solid #f1f5f9;padding:10px 0">
+    d.matches.map(m => `<div data-cid="${m.supplier_company_id}" style="border-bottom:1px solid var(--soft2);padding:10px 0">
       <div class="row" style="justify-content:space-between">
         <b>${m.company}</b><span class="pill">${m.score} 分</span></div>
       <div class="muted">${m.title} · ${m.reason}</div>
@@ -1031,9 +1072,9 @@ async function viewFinance() {
   const rate = f.due ? Math.round(f.paid / f.due * 100) : 0;
   const cards = [
     ['应收总额', money(f.due), ICON.wallet, 'var(--pri)', '累计应收（含已收）'],
-    ['已收', money(f.paid), ICON.check, '#16a34a', `回款率 ${rate}%`],
-    ['未收', money(f.outstanding), ICON.clock, '#d97706', `${list.filter(r => r.status !== '已收').length} 笔待收`],
-    ['逾期', `${f.overdue_count} 笔`, ICON.alert, '#dc2626', overdue.length ? '需优先催收' : '暂无逾期'],
+    ['已收', money(f.paid), ICON.check, 'var(--ok)', `回款率 ${rate}%`],
+    ['未收', money(f.outstanding), ICON.clock, 'var(--warn)', `${list.filter(r => r.status !== '已收').length} 笔待收`],
+    ['逾期', `${f.overdue_count} 笔`, ICON.alert, 'var(--bad)', overdue.length ? '需优先催收' : '暂无逾期'],
   ];
   $('finKpis').innerHTML = cards.map(([k, v, icon, color, sub]) => `
     <div class="kpi" style="display:flex;gap:12px;align-items:flex-start">
@@ -1047,8 +1088,8 @@ async function viewFinance() {
     </div>`).join('');
 
   // 回款进度条
-  const bar = `<div style="background:#f1f5f9;border-radius:99px;height:8px;overflow:hidden;margin:10px 0 4px">
-      <div style="width:${rate}%;height:100%;background:linear-gradient(90deg,#16a34a,#4ade80)"></div>
+  const bar = `<div style="background:var(--soft2);border-radius:99px;height:8px;overflow:hidden;margin:10px 0 4px">
+      <div style="width:${rate}%;height:100%;background:var(--ok)"></div>
     </div><div class="muted" style="font-size:12px">已收 ${money(f.paid)} / 应收 ${money(f.due)}（${rate}%）</div>`;
   const oldBar = document.getElementById('finBar');
   if (oldBar) oldBar.innerHTML = bar;
@@ -1057,9 +1098,9 @@ async function viewFinance() {
     list.map(r => {
       const p = r.amount_due ? Math.round(r.amount_paid / r.amount_due * 100) : 0;
       return `<tr><td>${r.contract_no}<div class="muted">${r.contract_title}</div></td>
-      <td>${money(r.amount_due)}</td><td style="color:#16a34a">${money(r.amount_paid)}</td>
-      <td style="min-width:110px"><div style="background:#f1f5f9;border-radius:99px;height:6px;overflow:hidden">
-        <div style="width:${p}%;height:100%;background:${p >= 100 ? '#16a34a' : 'var(--pri)'}"></div></div>
+      <td>${money(r.amount_due)}</td><td style="color:var(--ok)">${money(r.amount_paid)}</td>
+      <td style="min-width:110px"><div style="background:var(--soft2);border-radius:99px;height:6px;overflow:hidden">
+        <div style="width:${p}%;height:100%;background:${p >= 100 ? 'var(--ok)' : 'var(--pri)'}"></div></div>
         <span class="muted" style="font-size:11px">${p}%</span></td>
       <td>${r.due_date || '—'}${r.overdue ? ' <span class="pill bad">逾期</span>' : ''}</td>
       <td>${pill(r.status)}</td>
@@ -1069,7 +1110,7 @@ async function viewFinance() {
   document.getElementById('monthlyBox').innerHTML =
     `<table><thead><tr><th>月份</th><th>笔数</th><th>应收</th><th>已收</th><th>未收</th></tr></thead><tbody>` +
     monthly.map(m => `<tr><td>${m.month}</td><td>${m.cnt}</td><td>${money(m.due)}</td>
-      <td style="color:#16a34a">${money(m.paid)}</td><td>${money(m.outstanding)}</td></tr>`).join('') +
+      <td style="color:var(--ok)">${money(m.paid)}</td><td>${money(m.outstanding)}</td></tr>`).join('') +
     '</tbody></table>';
 
   document.getElementById('overdueBox').innerHTML = overdue.length
@@ -1077,7 +1118,7 @@ async function viewFinance() {
       overdue.map(o => `<tr><td>${o.contract_no}<div class="muted">${o.title}</div></td>
         <td><span class="pill bad">${o.days_overdue} 天</span></td>
         <td>${money(o.amount_due - o.amount_paid)}</td></tr>`).join('') + '</tbody></table>'
-    : '<p class="muted">没有逾期款项 ✅</p>';
+    : '<p class="muted">没有逾期款项</p>';
 }
 window.pay = async (id, remain) => {
   const d = await uiForm({
@@ -1130,7 +1171,7 @@ window.openCompanyModal = async id => {
   $('mBody').innerHTML = `
     <div class="row" style="margin:8px 0 14px;justify-content:space-between;align-items:center">
       <div>${(c.tags || []).map(t => `<span class="pill">${t}</span>`).join(' ')}</div>
-      <button class="btn" id="favBtn" data-favbtn="${id}" data-on="${faved ? 1 : 0}">${faved ? '★ 已收藏' : '☆ 收藏'}</button>
+      <button class="btn" id="favBtn" data-favbtn="${id}" data-on="${faved ? 1 : 0}">${faved ? '已收藏' : '收藏'}</button>
     </div>
     <table><tbody>
       <tr><td class="muted">地区</td><td>${c.province || '—'} · ${c.city || '—'}</td></tr>
@@ -1152,7 +1193,7 @@ window.openCompanyModal = async id => {
       <tr><td class="muted">需求</td><td>${c.demands.length ? c.demands.map(r => r.title).join('、') : '暂无'}</td></tr>
       <tr><td class="muted">对接记录</td><td>${c.deals.length} 条</td></tr>
       <tr><td class="muted">应收 / 已收</td><td>${money(c.finance.due)} / ${money(c.finance.paid)}</td></tr>
-      ${c.source_url ? `<tr><td class="muted">来源</td><td><a href="${c.source_url}" target="_blank" rel="noopener">${c.source_name || '查看来源'} ↗</a></td></tr>` : ''}
+      ${c.source_url ? `<tr><td class="muted">来源</td><td><a href="${c.source_url}" target="_blank" rel="noopener">${c.source_name || '查看来源'} ›</a></td></tr>` : ''}
       ${c.claimed ? '<tr><td class="muted">认领状态</td><td><span class="pill ok">已被企业认领</span></td></tr>' : '<tr><td class="muted">认领状态</td><td><span class="pill warn">待认领</span></td></tr>'}
     </tbody></table>
     <div class="row" style="margin-top:14px">
@@ -1172,7 +1213,7 @@ window.toggleFav = async (cid, btn) => {
     if (on) _favSet.delete(cid); else _favSet.add(cid);
     if (btn) {
       btn.dataset.on = on ? '0' : '1';
-      btn.textContent = on ? '☆ 收藏' : '★ 已收藏';
+      btn.textContent = on ? '收藏' : '已收藏';
     }
     toast(on ? '已取消收藏' : '已加入收藏');
     // 当前就在"我的空间"时立即刷新，不用手动刷新页面
@@ -1188,7 +1229,7 @@ function _refreshFavButtons() {
     const cid = +b.dataset.favbtn;
     const on = _favSet.has(cid);
     b.dataset.on = on ? '1' : '0';
-    b.textContent = on ? '★ 已收藏' : '☆ 收藏';
+    b.textContent = on ? '已收藏' : '收藏';
   });
 }
 
@@ -1320,7 +1361,7 @@ async function viewTeam() {
     const inp = (id, label, val, ph = '') =>
       `<div style="margin-bottom:10px"><div class="muted" style="margin-bottom:4px">${label}</div>
         <input id="${id}" value="${val == null ? '' : String(val).replace(/"/g, '&quot;')}" placeholder="${ph}"
-          style="width:100%;padding:9px 11px;border:1px solid #d6dfeb;border-radius:9px;font:inherit"></div>`;
+          style="width:100%;padding:9px 11px;border:1px solid var(--field);border-radius:9px;font:inherit"></div>`;
     const chk = (id, label, on) =>
       `<label style="margin-right:18px;font-size:13px;color:var(--sub)">
         <input type="checkbox" id="${id}" ${on ? 'checked' : ''}> ${label}</label>`;
@@ -1530,13 +1571,13 @@ async function viewMe() {
   _favSet = new Set(fav.items.map(c => c.id));
   $('favCount').textContent = fav.total ? '(' + fav.total + ')' : '';
   $('favList').innerHTML = fav.total ? fav.items.map(c => `
-    <div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9">
+    <div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--soft2)">
       <div style="flex:1">
         <a href="#" data-cid="${c.id}" onclick="openCompany(${c.id});return false"><b>${c.name}</b></a>
         <div class="muted">${c.industry || '—'} · ${c.province || ''}${c.city || ''}${c.main_products ? ' · ' + c.main_products : ''}</div>
       </div>
       <button class="btn ghost" onclick="unfavFromList(${c.id})">取消收藏</button>
-    </div>`).join('') : '<p class="muted">还没有收藏，去企业库点开企业按「☆ 收藏」</p>';
+    </div>`).join('') : '<p class="muted">还没有收藏，去企业库点开企业按「收藏」</p>';
 
   // 历史（按钮按是否已收藏显示不同文案）
   const his = await api('/api/profile/history');
@@ -1544,13 +1585,13 @@ async function viewMe() {
   $('hisList').innerHTML = his.total ? his.items.map(c => {
     const on = _favSet.has(c.id);
     return `
-    <div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9">
+    <div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--soft2)">
       <div style="flex:1">
         <a href="#" data-cid="${c.id}" onclick="openCompany(${c.id});return false">${c.name}</a>
         <div class="muted">${c.industry || '—'} · ${(c.viewed_at || '').toString().replace('T', ' ').slice(5, 16)}</div>
       </div>
       <button class="btn ghost" data-favbtn="${c.id}" data-on="${on ? '1' : '0'}"
-        onclick="toggleFav(${c.id}, this)">${on ? '★ 已收藏' : '☆ 收藏'}</button>
+        onclick="toggleFav(${c.id}, this)">${on ? '已收藏' : '收藏'}</button>
     </div>`;
   }).join('') : '<p class="muted">还没有浏览记录</p>';
   bindCompanyHover($('favList'));
@@ -1578,13 +1619,13 @@ async function viewSettings() {
   const NAMES = {ocean: '海洋蓝', jade: '翡翠绿', amber: '琥珀金'};
   const cur = localStorage.getItem('palette') || 'ocean';
   document.querySelectorAll('#palLine [data-p]').forEach(dot => {
-    dot.style.borderColor = dot.dataset.p === cur ? '#0b1220' : 'transparent';
+    dot.style.borderColor = dot.dataset.p === cur ? 'var(--ink)' : 'transparent';
     dot.onclick = () => {
       const p = dot.dataset.p;
       document.body.dataset.palette = p;
       localStorage.setItem('palette', p);
       document.querySelectorAll('#palLine [data-p]').forEach(x =>
-        x.style.borderColor = x.dataset.p === p ? '#0b1220' : 'transparent');
+        x.style.borderColor = x.dataset.p === p ? 'var(--ink)' : 'transparent');
       $('palName').textContent = NAMES[p] || '';
       toast('已切换为' + (NAMES[p] || ''));
     };
@@ -1739,8 +1780,8 @@ window.openContract = async cid => {
         <span class="muted">${c.deal_title || ''}</span>
         <span class="pill ${c.delivery_status === '已签收' ? 'ok' : c.delivery_status === '部分签收' ? 'warn' : 'gray'}">${c.delivery_status || '未发货'}</span>
       </div>
-      <div style="background:#f1f5f9;border-radius:99px;height:10px;overflow:hidden;margin-bottom:6px">
-        <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,var(--pri),var(--pri2))"></div>
+      <div style="background:var(--soft2);border-radius:99px;height:10px;overflow:hidden;margin-bottom:6px">
+        <div style="width:${pct}%;height:100%;background:var(--pri)"></div>
       </div>
       <div class="muted" style="margin-bottom:14px">签收进度 ${dl.signed} / ${dl.qty}（${pct}%）</div>
       ${dl.items.length ? `<table><thead><tr><th>批次</th><th>发货</th><th>已签收</th><th>状态</th><th>操作</th></tr></thead><tbody>` +
@@ -1820,7 +1861,7 @@ async function refreshUnread() {
     if (!badge) {
       badge = document.createElement('span');
       badge.className = 'badge';
-      badge.style.cssText = 'margin-left:auto;background:#ef4444;color:#fff;border-radius:99px;font-size:11px;padding:1px 7px';
+      badge.style.cssText = 'margin-left:auto;background:#ef4444;color:var(--card);border-radius:99px;font-size:11px;padding:1px 7px';
       btn.appendChild(badge);
     }
     badge.textContent = t.unread;
@@ -1944,15 +1985,15 @@ async function viewCompany(cid) {
     <div class="co-hero">
       <div>
         <h2>${co.name}</h2>
-        <div class="sub">${(co.tags || []).slice(0, 8).map(t => `<span class="pill" style="background:rgba(255,255,255,.2);color:#fff">${t}</span>`).join(' ')}</div>
+        <div class="sub">${(co.tags || []).slice(0, 8).map(t => `<span class="pill" style="background:rgba(255,255,255,.2);color:var(--card)">${t}</span>`).join(' ')}</div>
         <div class="sub" style="margin-top:10px">
-          ${co.claimed ? '✅ 已认领企业' : '⏳ 待认领'} · ${co.data_source || '公开信息'}
-          ${co.source_url ? ` · <a href="${co.source_url}" target="_blank" style="color:#fff;text-decoration:underline">来源</a>` : ''}
+          ${co.claimed ? '已认领企业' : '待认领'} · ${co.data_source || '公开信息'}
+          ${co.source_url ? ` · <a href="${co.source_url}" target="_blank" style="color:var(--card);text-decoration:underline">来源</a>` : ''}
         </div>
       </div>
       <div class="acts">
         <button class="btn primary" onclick="contactCompany(${co.id}, '${(co.name || '').replace(/'/g, '')}')">立即沟通</button>
-        <button class="btn" onclick="toggleFav(${co.id}, this)" data-favbtn="${co.id}" data-on="0">☆ 收藏</button>
+        <button class="btn" onclick="toggleFav(${co.id}, this)" data-favbtn="${co.id}" data-on="0">收藏</button>
         <button class="btn" title="更多操作（也可在此页右键）" onclick="openCoMenu(event)">⋯</button>
       </div>
     </div>
@@ -1995,7 +2036,7 @@ async function viewCompany(cid) {
   try {
     const f = await api('/api/profile/favorites/' + co.id);
     const btn = $('coPage').querySelector('[data-favbtn]');
-    if (btn && f.favorited) { btn.dataset.on = '1'; btn.textContent = '★ 已收藏'; }
+    if (btn && f.favorited) { btn.dataset.on = '1'; btn.textContent = '已收藏'; }
   } catch (e) {}
 
   $('coPage').querySelectorAll('.co-tabs .tab').forEach(b => {
@@ -2080,7 +2121,7 @@ async function renderThread(dealId) {
   const d = await api('/api/chat/' + dealId);
   const deal = (await api('/api/deals/' + dealId));
   $('threadHead').innerHTML = `<b>${deal.title}</b>
-    <span class="muted" id="threadMeta">${deal.buyer_name} ↔ ${deal.supplier_name} ${pill(deal.status)}</span>`;
+    <span class="muted" id="threadMeta">${deal.buyer_name} 与 ${deal.supplier_name} ${pill(deal.status)}</span>`;
   $('threadBody').innerHTML = d.items.length
     ? d.items.map(m => {
         const mine = m.from_user_id === d.me;
@@ -2093,7 +2134,7 @@ async function renderThread(dealId) {
   const body = $('threadBody');
   body.scrollTop = body.scrollHeight;
   const tm = $('threadMeta');
-  if (tm) tm.textContent = `${deal.buyer_name} ↔ ${deal.supplier_name}`;
+  if (tm) tm.textContent = `${deal.buyer_name} 与 ${deal.supplier_name}`;
 }
 
 async function loadThreadsOnly() {
@@ -2167,10 +2208,10 @@ function renderDrafts() {
       <td><select data-i="${i}" data-f="type" style="padding:4px 6px">
         <option ${d.type === '需求' ? 'selected' : ''}>需求</option>
         <option ${d.type === '广告' ? 'selected' : ''}>广告</option></select></td>
-      <td><input data-i="${i}" data-f="title" value="${(d.title || '').replace(/"/g, '&quot;')}" style="width:100%;padding:5px 8px;border:1px solid #d6dfeb;border-radius:7px"></td>
-      <td><input data-i="${i}" data-f="category" value="${d.category || ''}" style="width:90px;padding:5px 8px;border:1px solid #d6dfeb;border-radius:7px"></td>
-      <td><input data-i="${i}" data-f="region" value="${d.region || ''}" style="width:80px;padding:5px 8px;border:1px solid #d6dfeb;border-radius:7px"></td>
-      <td><input data-i="${i}" data-f="budget" value="${d.budget || ''}" style="width:110px;padding:5px 8px;border:1px solid #d6dfeb;border-radius:7px"></td>
+      <td><input data-i="${i}" data-f="title" value="${(d.title || '').replace(/"/g, '&quot;')}" style="width:100%;padding:5px 8px;border:1px solid var(--field);border-radius:7px"></td>
+      <td><input data-i="${i}" data-f="category" value="${d.category || ''}" style="width:90px;padding:5px 8px;border:1px solid var(--field);border-radius:7px"></td>
+      <td><input data-i="${i}" data-f="region" value="${d.region || ''}" style="width:80px;padding:5px 8px;border:1px solid var(--field);border-radius:7px"></td>
+      <td><input data-i="${i}" data-f="budget" value="${d.budget || ''}" style="width:110px;padding:5px 8px;border:1px solid var(--field);border-radius:7px"></td>
     </tr>`).join('') + '</tbody></table>';
 
   box.querySelectorAll('input[data-f],select[data-f]').forEach(el => {
@@ -2231,7 +2272,7 @@ function pwdStep(n) {
     $(id).classList.toggle('hide', i + 1 !== n));
   ['pwdStep1', 'pwdStep2', 'pwdStep3'].forEach((id, i) => {
     const on = i + 1 === n, done = i + 1 < n;
-    $(id).style.background = on ? '#eff6ff' : (done ? '#dcfce7' : '#f1f5f9');
+    $(id).style.background = on ? 'var(--pri-weak)' : (done ? '#dcfce7' : 'var(--soft2)');
     $(id).style.color = on ? 'var(--pri)' : (done ? '#15803d' : 'var(--sub)');
     $(id).style.fontWeight = on ? '600' : '400';
   });
@@ -2388,7 +2429,7 @@ function uiForm({ title, sub = '', fields = [], okText = '确定', checks = null
 function uiConfirm({ title, message = '', okText = '确定', danger = false }) {
   _dlgOpen(`<div class="dlg-h">${title}${message ? `<span class="sub">${message}</span>` : ''}</div>
     <div class="dlg-f"><button class="btn" id="dlgCancel">取消</button>
-      <button class="btn ${danger ? '' : 'primary'}" id="dlgOk" ${danger ? 'style="background:#dc2626;border-color:#dc2626;color:#fff"' : ''}>${okText}</button></div>`);
+      <button class="btn ${danger ? '' : 'primary'}" id="dlgOk" ${danger ? 'style="background:var(--bad);border-color:var(--bad);color:var(--card)"' : ''}>${okText}</button></div>`);
   return new Promise(resolve => {
     _dlgResolve = resolve;
     _dlgBind(() => _dlgClose(true));
