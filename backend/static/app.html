@@ -189,7 +189,7 @@
   .msg{display:flex;gap:8px;margin:12px 0}
   .msg .av{width:30px;height:30px;border-radius:50%;background:var(--pri-weak);color:var(--pri);
            display:flex;align-items:center;justify-content:center;font-size:calc(12px * var(--fs-scale));flex:0 0 auto}
-  .msg .bub{max-width:76%;background:var(--card);border:1px solid var(--line);border-radius:10px;
+  .msg .bub{max-width:min(76%,540px);background:var(--card);border:1px solid var(--line);border-radius:10px;
             padding:8px 12px;font-size:calc(13px * var(--fs-scale));line-height:1.65;word-break:break-word}
   .msg .meta{font-size:calc(11px * var(--fs-scale));color:var(--sub2);margin-top:4px}
   .msg.mine{flex-direction:row-reverse}
@@ -3476,7 +3476,7 @@ function renderMessages() {
     }
     return `<div class="msg ${mine ? 'mine' : ''}">
       <div class="av">${h((m.sender_name || '?').slice(0, 1))}</div>
-      <div><div class="bub">${inner}<div class="meta">${h(m.sender_name || '')} · ${fmtTime(m.created_at)}</div></div></div>
+      <div class="bub">${inner}<div class="meta">${h(m.sender_name || '')} · ${fmtTime(m.created_at)}</div></div>
     </div>`;
   }).join('');
   box.scrollTop = box.scrollHeight;
