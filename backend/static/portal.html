@@ -351,11 +351,20 @@ document.querySelectorAll('.palette i').forEach(el => {
 /* 登录 */
 const openLogin = () => $('mask').classList.add('show');
 const homeOf = u => (u && u.account_type === 'customer') ? '/client' : '/app';
-const goApp = () => {
+const goApp = async () => {
   if (!hasToken()) { openLogin(); return; }
-  let u = {};
-  try { u = JSON.parse(localStorage.getItem('dsh_user') || '{}'); } catch (e) {}
-  location.href = homeOf(u);
+  try {
+    // 每次点「进入」都以服务端为准，避免旧 token 里没有账号类型而进错界面
+    const r = await fetch('/api/auth/me', {headers: {Authorization: 'Bearer ' + localStorage.getItem(TOKEN_KEY)}});
+    if (!r.ok) throw new Error('401');
+    const u = await r.json();
+    localStorage.setItem('dsh_user', JSON.stringify(u));
+    location.href = homeOf(u);
+  } catch (e) {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem('dsh_user');
+    openLogin();
+  }
 };
 $('loginBtn').onclick = goApp;
 $('ctaLogin').onclick = goApp;

@@ -43,4 +43,7 @@ def login(body: LoginIn, db: Session = Depends(get_db)):
 @router.get("/me")
 def me(user: User = Depends(current_user)):
     return {"id": user.id, "username": user.username, "name": user.real_name,
-            "role": user.role_code, "department_id": user.department_id}
+            "role": user.role_code, "department_id": user.department_id,
+            "company_id": user.company_id,
+            "account_type": user.account_type or "worker",
+            "is_manager": bool(user.role_code == "admin" or user.is_owner)}
