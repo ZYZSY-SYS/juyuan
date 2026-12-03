@@ -6,9 +6,9 @@
 <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon-64.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon-180.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>需求墙 · 聚源资源撮合平台</title>
+<title>需求广场 · 聚源企业服务交易平台</title>
 <style>
-  :root{--ink:#0a1018;--sub:#5d6b7d;--line:#e8edf4;--soft:#f4f6fa;--accent:#1677ff;--accent2:#4096ff
+  :root{--ink:#0a1018;--sub:#5d6b7d;--line:#e8edf4;--soft:#f4f6fa;--accent:#1677ff;--accent2:#4096ff;
   --card:#fff;--field:#d6dfeb;--soft2:#f1f5f9;--ink-2:#3b4252;--sub2:#94a3b8;
   --pri-weak:#eff6ff;--pri-line:#bfdbfe;
 }
@@ -59,9 +59,12 @@
   .price{font-weight:700;color:var(--accent)}
   .mask{position:fixed;inset:0;background:rgba(10,16,24,.5);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
   .mask.show{display:flex}
-  .modal{background:var(--card);border-radius:16px;padding:24px;width:min(640px,92vw);max-height:88vh;overflow:auto}
-  .modal h3{margin:0 0 4px;font-size:20px}
+  .modal{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;
+         padding:24px;width:min(640px,92vw);max-height:88vh;overflow:auto;
+         box-shadow:0 24px 64px rgba(10,16,24,.22)}
+  .modal h3{margin:0 0 4px;font-size:20px;line-height:1.45}
   .modal .row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+  #dContent{font-size:15px;line-height:1.85;color:var(--ink);margin:0}
   .field{margin:12px 0}
   .field label{display:block;font-size:12px;color:var(--sub);margin-bottom:4px}
   .field input,.field select,.field textarea{width:100%}
@@ -81,10 +84,10 @@
 </head>
 <body data-palette="ocean">
 <header><div class="wrap">
-  <div class="logo"><i></i>聚源 · 需求墙</div>
+  <div class="logo"><i></i>聚源 · 需求广场</div>
   <nav>
     <a href="/">平台首页</a>
-    <a href="/wall">需求墙</a>
+    <a href="/wall">需求广场</a>
     <a href="#ads" id="adsLink">广告位</a>
   </nav>
   <button class="btn" id="loginBtn">登录</button>
@@ -99,8 +102,8 @@
 
 <div class="wrap" style="padding:22px 24px 60px">
   <div class="tabs">
-    <button class="tab on" data-type="需求">需求墙</button>
-    <button class="tab" data-type="广告">广告位</button>
+    <button class="tab on" data-type="需求">需求</button>
+    <button class="tab" data-type="广告">广告</button>
     <span class="muted" id="stat" style="margin-left:auto;align-self:center"></span>
   </div>
   <div class="filters">
