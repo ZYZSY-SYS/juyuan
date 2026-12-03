@@ -1,0 +1,26 @@
+# 场景 A：systemd 托管后端
+# 放到 /etc/systemd/system/juyuan.service
+# 然后：systemctl daemon-reload && systemctl enable --now juyuan
+
+[Unit]
+Description=Juyuan resource matching platform (FastAPI)
+After=network.target mysql.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/juyuan
+EnvironmentFile=/opt/juyuan/.env
+ExecStart=/opt/juyuan/.venv/bin/uvicorn backend.app.main:app \
+    --host 127.0.0.1 --port 8000 --proxy-headers --workers 2
+Restart=always
+RestartSec=3
+# 简单加固
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
