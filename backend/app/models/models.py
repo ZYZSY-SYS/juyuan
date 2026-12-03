@@ -21,6 +21,10 @@ class User(Base):
     email: Mapped[str | None] = mapped_column(String(100), nullable=True)
     position: Mapped[str | None] = mapped_column(String(30), nullable=True)
     is_active: Mapped[int] = mapped_column(Integer, default=1)
+    account_type: Mapped[str | None] = mapped_column(String(10), default="worker")
+    supervisor_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    dept_name: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    ui_prefs: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
 
 class Customer(Base):

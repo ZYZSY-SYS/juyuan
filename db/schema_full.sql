@@ -123,6 +123,8 @@ CREATE TABLE `companies` (
   `email` varchar(100) DEFAULT NULL COMMENT '邮箱',
   `patent_count` int DEFAULT NULL COMMENT '专利数',
   `export_license` tinyint NOT NULL DEFAULT '0' COMMENT '有出口资质',
+  `company_role_type` varchar(20) NOT NULL DEFAULT 'provider' COMMENT 'customer/provider/both',
+  `rating` decimal(3,1) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_comp_ind` (`industry`),
   KEY `idx_comp_prov` (`province`)
@@ -179,9 +181,21 @@ CREATE TABLE `contracts` (
   `signed_at` date DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `delivery_status` varchar(10) NOT NULL DEFAULT '未发货',
+  `customer_company_id` int DEFAULT NULL,
+  `provider_company_id` int DEFAULT NULL,
+  `project_id` int DEFAULT NULL,
+  `owner_id` int DEFAULT NULL,
+  `parent_id` int DEFAULT NULL,
+  `contract_type` varchar(10) NOT NULL DEFAULT '订单' COMMENT '框架/订单',
+  `due_date` date DEFAULT NULL,
+  `note` varchar(500) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `contract_no` (`contract_no`),
-  KEY `idx_ct_deal` (`deal_id`)
+  KEY `idx_ct_deal` (`deal_id`),
+  KEY `idx_ct_customer` (`customer_company_id`),
+  KEY `idx_ct_provider` (`provider_company_id`),
+  KEY `idx_ct_project` (`project_id`),
+  KEY `idx_ct_due` (`due_date`)
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -362,9 +376,13 @@ CREATE TABLE `messages` (
   `body` varchar(1000) NOT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `read_at` datetime DEFAULT NULL,
+  `conversation_id` int DEFAULT NULL,
+  `msg_type` varchar(12) NOT NULL DEFAULT 'text',
+  `ref_id` int DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_msg_deal` (`deal_id`,`created_at`),
-  KEY `idx_msg_to` (`to_company_id`)
+  KEY `idx_msg_to` (`to_company_id`),
+  KEY `idx_msg_conv` (`conversation_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -607,9 +625,14 @@ CREATE TABLE `users` (
   `is_owner` tinyint NOT NULL DEFAULT '0',
   `email` varchar(100) DEFAULT NULL,
   `position` varchar(30) DEFAULT NULL,
+  `account_type` varchar(10) NOT NULL DEFAULT 'worker' COMMENT 'worker/customer',
+  `supervisor_id` int DEFAULT NULL COMMENT '上级用户 id',
+  `dept_name` varchar(50) DEFAULT NULL,
+  `ui_prefs` varchar(500) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `username` (`username`),
-  KEY `idx_users_dept` (`department_id`)
+  KEY `idx_users_dept` (`department_id`),
+  KEY `idx_users_super` (`supervisor_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -650,3 +673,108 @@ CREATE TABLE `verify_tickets` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
+
+-- ============ v2：双视角（顾客 / 工作者）============
+CREATE TABLE IF NOT EXISTS `projects` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `company_id` int NOT NULL COMMENT '服务商企业',
+  `customer_company_id` int NOT NULL COMMENT '客户企业',
+  `contract_id` int DEFAULT NULL,
+  `name` varchar(120) NOT NULL,
+  `stage` varchar(20) NOT NULL DEFAULT '需求确认',
+  `status` varchar(10) NOT NULL DEFAULT '进行中',
+  `owner_id` int DEFAULT NULL,
+  `start_date` date DEFAULT NULL,
+  `due_date` date DEFAULT NULL,
+  `progress` int NOT NULL DEFAULT '0',
+  `health` varchar(6) NOT NULL DEFAULT '正常',
+  `description` varchar(500) DEFAULT NULL,
+  `created_by` int DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_proj_co` (`company_id`),
+  KEY `idx_proj_cust` (`customer_company_id`),
+  KEY `idx_proj_owner` (`owner_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE IF NOT EXISTS `project_members` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `project_id` int NOT NULL,
+  `user_id` int NOT NULL,
+  `role` varchar(20) NOT NULL DEFAULT '成员',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_pm` (`project_id`,`user_id`),
+  KEY `idx_pm_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE IF NOT EXISTS `tasks` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `project_id` int NOT NULL,
+  `title` varchar(120) NOT NULL,
+  `description` varchar(500) DEFAULT NULL,
+  `assignee_id` int DEFAULT NULL,
+  `creator_id` int DEFAULT NULL,
+  `status` varchar(10) NOT NULL DEFAULT '待开始',
+  `priority` varchar(4) NOT NULL DEFAULT '中',
+  `due_date` date DEFAULT NULL,
+  `progress` int NOT NULL DEFAULT '0',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `done_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_task_proj` (`project_id`),
+  KEY `idx_task_assignee` (`assignee_id`),
+  KEY `idx_task_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE IF NOT EXISTS `reports` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL,
+  `project_id` int DEFAULT NULL,
+  `type` varchar(10) NOT NULL DEFAULT '日报',
+  `content` varchar(1000) NOT NULL,
+  `progress` int DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `reviewed_by` int DEFAULT NULL,
+  `review_note` varchar(300) DEFAULT NULL,
+  `reviewed_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_rep_user` (`user_id`),
+  KEY `idx_rep_proj` (`project_id`),
+  KEY `idx_rep_type` (`type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE IF NOT EXISTS `company_followups` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `company_id` int NOT NULL COMMENT '客户企业',
+  `user_id` int NOT NULL,
+  `type` varchar(10) NOT NULL DEFAULT '电话',
+  `content` varchar(500) NOT NULL,
+  `next_at` date DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_cfu_co` (`company_id`),
+  KEY `idx_cfu_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE IF NOT EXISTS `conversations` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `type` varchar(10) NOT NULL DEFAULT 'customer' COMMENT 'customer/internal',
+  `title` varchar(80) NOT NULL,
+  `deal_id` int DEFAULT NULL,
+  `project_id` int DEFAULT NULL,
+  `customer_company_id` int DEFAULT NULL,
+  `provider_company_id` int DEFAULT NULL,
+  `created_by` int DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_conv_deal` (`deal_id`),
+  KEY `idx_conv_proj` (`project_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE IF NOT EXISTS `conversation_members` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `conversation_id` int NOT NULL,
+  `user_id` int NOT NULL,
+  `last_read_at` datetime DEFAULT NULL,
+  `joined_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_cm` (`conversation_id`,`user_id`),
+  KEY `idx_cm_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

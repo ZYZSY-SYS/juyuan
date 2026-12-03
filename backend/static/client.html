@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>聚源 · 客户中心</title>
+<style>
+  :root{--ink:#1f2329;--ink-2:#3f4652;--sub:#646a73;--sub2:#9aa3af;--line:#ebeef5;--pri:#1677ff;--pri2:#4096ff;
+        --pri-weak:#eef5ff;--pri-line:#bfd7ff;--field:#e3e7ee;--soft:#f4f6fa;--soft2:#f7f9fc;--card:#fff;
+        --ok:#16a34a;--warn:#d97706;--bad:#dc2626;--radius:10px;--page-max:1360px}
+  [data-palette="jade"]{--pri:#0d9488;--pri2:#2dd4bf;--pri-weak:#ecfdf5;--pri-line:#99f6e4}
+  [data-palette="amber"]{--pri:#d97706;--pri2:#fbbf24;--pri-weak:#fffbeb;--pri-line:#fde68a}
+  html[data-fs="sm"]{font-size:13px}
+  html[data-fs="lg"]{font-size:15.5px}
+  html[data-fs="xl"]{font-size:17px}
+  html[data-width="full"] main{max-width:none}
+  html[data-width="wide"] main{max-width:1600px}
+  html[data-width="std"] main{max-width:1280px}
+  html[data-width="narrow"] main{max-width:1100px}
+  html[data-density="compact"] .card{padding:12px}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.65 "Inter","Segoe UI","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--soft)}
+  a{color:inherit;text-decoration:none}
+  .layout{display:grid;grid-template-columns:196px 1fr;min-height:100vh}
+  aside{background:var(--card);padding:12px 8px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;padding:4px 8px 14px}
+  .brand i{width:24px;height:24px;border-radius:7px;background:var(--pri);display:inline-block}
+  .menu{display:flex;flex-direction:column;gap:2px;overflow:auto}
+  .menu button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;border:0;
+               color:var(--ink-2);padding:8px 12px;border-radius:8px;font:inherit;cursor:pointer;transition:.15s;position:relative}
+  .menu button:hover{background:var(--soft);color:var(--pri)}
+  .menu button.active{background:#e9f2ff;color:var(--pri);font-weight:600}
+  .menu button.active:before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 2px 2px 0;background:var(--pri)}
+  .menu .grp{font-size:12px;letter-spacing:1px;color:#98a2b3;padding:12px 12px 4px}
+  .menu .badge{margin-left:auto;background:#ef4444;color:#fff;font-size:10px;border-radius:9px;padding:0 5px;min-width:16px;text-align:center}
+  .side-foot{margin-top:auto;padding:12px 8px 4px;font-size:12px;color:var(--sub)}
+  .side-foot .who{color:var(--ink);font-weight:600;margin-bottom:8px}
+  .logout{background:var(--card);border:1px solid var(--field);color:var(--ink-2);border-radius:8px;padding:8px;width:100%;cursor:pointer;font:inherit}
+  .logout:hover{border-color:var(--pri);color:var(--pri)}
+  main{padding:20px 24px 48px;max-width:var(--page-max);margin:0 auto;width:100%;min-width:0}
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;background:var(--card);
+       border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;position:sticky;top:8px;z-index:20}
+  .top h1{font-size:16px;margin:0;font-weight:600}
+  .top .sub{color:var(--sub);font-size:12px;margin-top:2px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+  .card h3{margin:0 0 12px;font-size:13px;font-weight:600}
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  .kpi b{display:block;font-size:22px;line-height:1.3;font-variant-numeric:tabular-nums}
+  .kpi span{font-size:12px;color:var(--sub)}
+  .grid2{display:grid;grid-template-columns:1.2fr .8fr;gap:12px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .muted{color:var(--sub);font-size:12px}
+  .btn{background:var(--pri);color:#fff;border:1px solid var(--pri);padding:8px 16px;border-radius:4px;cursor:pointer;font-size:12px}
+  .btn:hover{filter:brightness(1.06)}
+  .btn.ghost{background:var(--card);color:var(--ink-2);border-color:var(--field)}
+  .btn.ghost:hover{border-color:var(--pri);color:var(--pri)}
+  input,select,textarea{font:inherit;padding:8px 12px;border:1px solid var(--field);border-radius:6px;background:var(--card)}
+  .pill{display:inline-block;font-size:12px;padding:0 8px;border-radius:4px;background:var(--soft);color:var(--sub);white-space:nowrap;line-height:1.7}
+  .pill.ok{background:#e8f7ee;color:#12885b}
+  .pill.warn{background:#fff7e6;color:#b76e00}
+  .pill.bad{background:#fff1f0;color:#cf1322}
+  .pill.p{background:var(--pri-weak);color:var(--pri)}
+  .list-item{display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+  .list-item:hover{background:var(--soft2)}
+  .list-item:last-child{border-bottom:0}
+  .list-item .grow{flex:1;min-width:0}
+  .list-item .tt{font-weight:600;font-size:13px}
+  .list-item .ss{font-size:12px;color:var(--sub);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .progress{height:6px;border-radius:3px;background:#eef1f5;overflow:hidden;margin-top:6px}
+  .progress i{display:block;height:100%;background:var(--pri)}
+  .roadmap{display:flex;align-items:flex-start;overflow:auto;padding:8px 0}
+  .step{flex:1;min-width:104px;position:relative;text-align:center;font-size:12px;color:var(--sub)}
+  .step:before{content:"";position:absolute;left:0;right:0;top:11px;height:2px;background:var(--line)}
+  .step:first-child:before{left:50%}.step:last-child:before{right:50%}
+  .step .d{position:relative;width:20px;height:20px;border-radius:50%;background:var(--card);border:2px solid var(--line);margin:0 auto 6px}
+  .step.done .d{background:var(--pri);border-color:var(--pri)}
+  .step.now .d{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-weak)}
+  .step small{display:block;color:var(--sub2);font-size:11px}
+  /* 沟通 */
+  .chat-wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:12px;height:calc(100vh - 150px);min-height:500px}
+  .chat-col{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .chat-head{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex:0 0 auto}
+  .chat-list{flex:1;overflow:auto;padding:6px}
+  .chat-body{flex:1;overflow:auto;padding:14px 16px;background:var(--soft2)}
+  .chat-input{flex:0 0 auto;border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:8px;align-items:flex-end}
+  .chat-input textarea{flex:1;resize:none;height:42px;max-height:120px;padding:9px 12px;border:1px solid var(--field);border-radius:8px;font:inherit}
+  .thread{display:flex;gap:8px;padding:10px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+  .thread:hover{background:var(--soft2)}
+  .thread.on{background:var(--pri-weak);border-color:var(--pri-line)}
+  .thread .t{flex:1;min-width:0}
+  .thread .name{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .thread .last{color:var(--sub);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .thread .dot2{width:8px;height:8px;border-radius:50%;background:#ef4444;flex:0 0 auto;margin-top:6px}
+  .msg{display:flex;gap:8px;margin:12px 0}
+  .msg .av{width:30px;height:30px;border-radius:50%;background:var(--pri-weak);color:var(--pri);display:flex;align-items:center;justify-content:center;font-size:12px;flex:0 0 auto}
+  .msg .bub{max-width:76%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.65}
+  .msg .meta{font-size:11px;color:var(--sub2);margin-top:4px}
+  .msg.mine{flex-direction:row-reverse}
+  .msg.mine .bub{background:var(--pri);color:#fff;border-color:var(--pri)}
+  .msg .cardmsg{border:1px solid var(--pri-line);border-left:3px solid var(--pri);border-radius:8px;padding:8px 10px;background:var(--pri-weak);color:var(--ink)}
+  .msg .cardmsg .cm-t{font-weight:600;font-size:13px}
+  .msg .cardmsg .cm-s{font-size:11px;color:var(--sub)}
+  .chat-avatar{width:36px;height:36px;border-radius:10px;background:var(--pri-weak);color:var(--pri);display:flex;align-items:center;justify-content:center;font-weight:700;flex:0 0 auto}
+  .empty{text-align:center;padding:40px 20px;color:var(--sub)}
+  .empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+  .kv{display:flex;justify-content:space-between;gap:8px;padding:6px 0;font-size:12px;border-bottom:1px dashed var(--line)}
+  .kv .k{color:var(--sub)}
+  .mask{position:fixed;inset:0;background:rgba(11,18,32,.45);display:none;align-items:center;justify-content:center;z-index:60}
+  .mask.show{display:flex}
+  .modal{background:var(--card);border-radius:12px;padding:20px;width:min(600px,92vw);max-height:86vh;overflow:auto}
+  .modal h3{margin:0 0 12px;font-size:16px}
+  .hide{display:none!important}
+  @media(max-width:1100px){.layout{grid-template-columns:1fr}aside{position:sticky;top:0;height:auto;flex-direction:row;align-items:center;padding:8px;overflow-x:auto;z-index:30;border-bottom:1px solid var(--line)}.brand{padding:0 8px 0 0}.menu{flex-direction:row}.menu .grp{display:none}.menu button{white-space:nowrap}.side-foot{display:none}main{padding:14px}.grid2{grid-template-columns:1fr}}
+  @media(max-width:768px){.kpis{grid-template-columns:repeat(2,1fr)}.chat-wrap{grid-template-columns:1fr;height:calc(100vh - 220px)}.chat-wrap:not(.viewing) .chat-col.main{display:none}.chat-wrap.viewing .chat-col.list{display:none}.chat-back{display:inline-block!important}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand"><i></i>聚源 · 客户中心</div>
+    <div class="menu" id="menu">
+      <div class="grp">我的</div>
+      <button data-view="overview" class="active">概览</button>
+      <button data-view="demands">我的需求</button>
+      <button data-view="quotes">报价</button>
+      <button data-view="contracts">合同与验收</button>
+      <button data-view="projects">项目进度</button>
+      <button data-view="chat">消息<span class="badge hide" id="msgBadge">0</span></button>
+      <div class="grp">设置</div>
+      <button data-view="settings">显示与企业资料</button>
+    </div>
+    <div class="side-foot">
+      <div class="who" id="who">—</div>
+      <button class="logout" id="logout">退出登录</button>
+    </div>
+  </aside>
+  <main>
+    <div class="top">
+      <div><h1 id="title">概览</h1><div class="sub" id="pageSub"></div></div>
+      <div class="row">
+        <span class="pill warn" title="企业信息取自公开工商信息；合同/项目为教学演示数据">演示数据</span>
+        <a class="btn ghost" href="/wall">需求广场</a>
+      </div>
+    </div>
+
+    <div id="v-overview">
+      <div class="kpis" id="kpis"></div>
+      <div id="confirmBox"></div>
+      <div class="grid2">
+        <div class="card"><h3>进行中的合同</h3><div id="ovContracts"></div></div>
+        <div class="card"><h3>项目进度</h3><div id="ovProjects"></div></div>
+      </div>
+      <div class="card"><h3>我的需求</h3><div id="ovDemands"></div></div>
+    </div>
+
+    <div id="v-demands" class="hide">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div><b>我的需求</b><div class="muted">发出去会进公开需求广场，服务商可以报价</div></div>
+          <button class="btn" id="newDemand">发布需求</button>
+        </div>
+        <div id="demandList" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <div id="v-quotes" class="hide">
+      <div class="card">
+        <h3>收到的报价</h3>
+        <div class="muted" style="margin-bottom:8px">比价后可以在消息里和服务商确认细节</div>
+        <div id="quoteList"></div>
+      </div>
+    </div>
+
+    <div id="v-contracts" class="hide">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div><b>合同与验收</b><div class="muted">服务商交付后，在这里确认验收</div></div>
+        </div>
+        <div id="contractList" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <div id="v-projects" class="hide">
+      <div id="projList"></div>
+    </div>
+
+    <div id="v-chat" class="hide">
+      <div class="chat-wrap" id="chatWrap">
+        <div class="chat-col list">
+          <div class="chat-head"><b>会话</b></div>
+          <div class="chat-list" id="threadList"><div class="muted" style="padding:10px">加载中…</div></div>
+        </div>
+        <div class="chat-col main">
+          <div class="chat-head">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0">
+              <button class="btn ghost chat-back" id="chatBack" style="display:none;padding:4px 8px">返回</button>
+              <b id="threadTitle">选择一个会话</b>
+            </div>
+            <span class="muted" id="threadMeta"></span>
+          </div>
+          <div class="chat-body" id="threadBody"><div class="empty"><b>还没有打开会话</b><p>左侧点一条开始沟通</p></div></div>
+          <div class="chat-input">
+            <textarea id="chatInput" placeholder="输入消息，Enter 发送" disabled></textarea>
+            <button class="btn" id="chatSend">发送</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="v-settings" class="hide">
+      <div class="grid2">
+        <div class="card">
+          <h3>企业资料</h3>
+          <div id="coInfo" class="muted">加载中…</div>
+        </div>
+        <div class="card">
+          <h3>显示设置</h3>
+          <p class="muted" style="margin:0 0 10px">跟随账号保存，换电脑也生效</p>
+          <div class="row">
+            <label class="muted">字号
+              <select id="stFont"><option value="sm">小</option><option value="md">标准</option><option value="lg">大</option><option value="xl">特大</option></select>
+            </label>
+            <label class="muted">页宽
+              <select id="stWidth"><option value="">自适应</option><option value="full">满宽</option><option value="wide">宽屏</option><option value="std">标准</option><option value="narrow">紧凑</option></select>
+            </label>
+            <button class="btn primary" id="stSave">保存</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="mask" id="mask"><div class="modal" id="modalBox"></div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const token = localStorage.getItem('dsh_token');
+if (!token) location.href = '/';
+const user = JSON.parse(localStorage.getItem('dsh_user') || '{}');
+if (user.account_type && user.account_type !== 'customer') location.href = '/app';
+$('who').textContent = (user.name || '') + ' · 客户';
+$('logout').onclick = () => { localStorage.clear(); location.href = '/'; };
+document.body.dataset.palette = localStorage.getItem('palette') || 'ocean';
+
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => '¥' + (+n || 0).toLocaleString('zh-CN', {maximumFractionDigits: 2});
+const fmtDay = s => (s ? String(s).slice(0, 10) : '—');
+function fmtTime(s){ if(!s) return ''; const d=new Date(String(s).replace(' ','T')); if(isNaN(d)) return String(s).slice(5,16);
+  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+function statusPill(s){
+  const m = {'已完成':'ok','履行中':'p','待验收':'warn','已签':'p','待签':'gray','草稿':'gray','已终止':'bad','进行中':'p'};
+  return `<span class="pill ${m[s] || ''}">${h(s)}</span>`;
+}
+function toast(msg){
+  let el = $('__toast');
+  if (!el) { el = document.createElement('div'); el.id = '__toast';
+    el.style.cssText = 'position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#1f2329;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:99;opacity:0;transition:.25s';
+    document.body.appendChild(el); }
+  el.textContent = msg; el.style.opacity = 1;
+  clearTimeout(el.__t); el.__t = setTimeout(() => el.style.opacity = 0, 3000);
+}
+
+async function api(path, opt = {}) {
+  opt.headers = Object.assign({Authorization: 'Bearer ' + token}, opt.headers || {});
+  const r = await fetch(path, opt);
+  if (r.status === 401) { localStorage.clear(); location.href = '/'; throw new Error('401'); }
+  if (!r.ok) {
+    let msg = await r.text();
+    try { const j = JSON.parse(msg); msg = j.detail || msg; } catch (e) {}
+    toast('请求失败：' + String(msg).slice(0, 100));
+    throw new Error(msg);
+  }
+  return r.json();
+}
+
+let _summary = null;
+let _chat = {threads: [], id: null, msgs: [], me: 0};
+
+async function loadPrefs() {
+  let p = {};
+  try { p = await api('/api/me/prefs'); } catch (e) {}
+  const html = document.documentElement;
+  html.dataset.fs = p.font || 'md';
+  if (p.width) html.dataset.width = p.width; else delete html.dataset.width;
+  html.dataset.density = p.density || 'cozy';
+  if (p.palette) document.body.dataset.palette = p.palette;
+  if ($('stFont')) $('stFont').value = p.font || 'md';
+  if ($('stWidth')) $('stWidth').value = p.width || '';
+}
+
+async function overview() {
+  $('kpis').innerHTML = '<div class="kpi"><div class="muted">加载中…</div></div>';
+  _summary = await api('/api/client/summary');
+  const k = _summary.kpi;
+  $('kpis').innerHTML = [
+    [k.active_contracts, '进行中合同'],
+    [k.pending_confirm, '待确认事项'],
+    [money(k.amount), '合同金额'],
+    [k.projects, '项目'],
+  ].map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+  const pending = (_summary.contracts || []).filter(c => c.status === '待签' || c.status === '待验收');
+  $('confirmBox').innerHTML = pending.length ? pending.map(c => `
+    <div class="card" style="border-color:var(--pri-line)">
+      <div class="row" style="justify-content:space-between">
+        <div><b>待您确认：${h(c.title)}</b>
+          <div class="muted">${h(c.contract_no)} · ${money(c.amount)} · 交付 ${fmtDay(c.due_date)}</div></div>
+        <div class="row">
+          <button class="btn ghost" onclick="openContract(${c.id})">查看</button>
+          ${c.status === '待验收' ? `<button class="btn" onclick="confirmContract(${c.id})">确认验收</button>` : ''}
+        </div>
+      </div>
+    </div>`).join('') : '';
+  $('ovContracts').innerHTML = (_summary.contracts || []).slice(0, 6).map(contractRow).join('') || '<p class="muted">还没有合同</p>';
+  $('ovProjects').innerHTML = (_summary.projects || []).slice(0, 5).map(p => `
+    <div class="list-item" onclick="openProject(${p.id})">
+      <div class="grow"><div class="tt">${h(p.name)}</div>
+        <div class="ss">${h(p.provider_name || '')} · ${h(p.stage || '')}</div>
+        <div class="progress"><i style="width:${p.progress}%"></i></div></div>
+      <div style="text-align:right"><b style="font-size:13px">${p.progress}%</b>
+        <div class="muted">${p.due_date ? '交付 ' + fmtDay(p.due_date) : ''}</div></div>
+    </div>`).join('') || '<p class="muted">还没有项目</p>';
+  $('ovDemands').innerHTML = (_summary.demands || []).slice(0, 5).map(d => `
+    <div class="list-item">
+      <span class="pill p">${h(d.category || '需求')}</span>
+      <div class="grow"><div class="tt">${h(d.title)}</div>
+        <div class="ss">${h(d.status)} · 报价 ${d.quote_count} 家</div></div>
+      <span class="muted">${fmtDay(d.deadline)}</span>
+    </div>`).join('') || '<p class="muted">还没有发过需求</p>';
+}
+
+function contractRow(c) {
+  return `<div class="list-item" onclick="openContract(${c.id})">
+    <div class="grow"><div class="tt">${h(c.title)}</div>
+      <div class="ss">${h(c.contract_no || '')} · ${h(c.provider_name || '')} · 交付 ${fmtDay(c.due_date)}</div></div>
+    <div style="text-align:right"><b>${money(c.amount)}</b><div>${statusPill(c.status)}</div></div>
+  </div>`;
+}
+
+async function demandsView() {
+  const s = _summary || await api('/api/client/summary');
+  $('demandList').innerHTML = (s.demands || []).length ? s.demands.map(d => `
+    <div class="list-item">
+      <span class="pill p">${h(d.category || '需求')}</span>
+      <div class="grow"><div class="tt">${h(d.title)}</div>
+        <div class="ss">${h(d.status)} · 收到 ${d.quote_count} 家报价 · 截止 ${fmtDay(d.deadline)}</div></div>
+    </div>`).join('') : '<div class="empty"><b>还没有需求</b><p>点右上「发布需求」，服务商会来报价</p></div>';
+}
+
+async function quotesView() {
+  const s = _summary || await api('/api/client/summary');
+  $('quoteList').innerHTML = (s.quotes || []).length ? s.quotes.map(q => `
+    <div class="list-item">
+      <div class="grow"><div class="tt">${h(q.demand_title)}</div>
+        <div class="ss">${h(q.supplier_name || '')} · 交期 ${q.lead_days || '—'} 天 · 起订 ${q.moq_qty || '—'}</div></div>
+      <div style="text-align:right"><b>${money(q.unit_price)}/${h(q.unit || '件')}</b><div>${statusPill(q.status)}</div></div>
+    </div>`).join('') : '<div class="empty"><b>还没有报价</b><p>需求发出去后，服务商的报价会出现在这里</p></div>';
+}
+
+async function contractsView() {
+  const d = await api('/api/client/contracts');
+  $('contractList').innerHTML = (d.items || []).length ? d.items.map(contractRow).join('') : '<div class="empty"><b>还没有合同</b></div>';
+}
+
+async function projectsView() {
+  $('projList').innerHTML = '<div class="card"><div class="muted">加载中…</div></div>';
+  const d = await api('/api/client/projects');
+  $('projList').innerHTML = (d.items || []).length ? d.items.map(p => `
+    <div class="card" style="cursor:pointer" onclick="openProject(${p.id})">
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div><b style="font-size:15px">${h(p.name)}</b>
+          <div class="muted">${h(p.provider_name || '')} · 对接人 ${h(p.owner_name || '—')}</div></div>
+        <div style="text-align:right">${statusPill(p.health)}
+          <div class="muted">交付 ${fmtDay(p.due_date)}</div></div>
+      </div>
+      <div class="progress" style="margin-top:12px"><i style="width:${p.progress}%"></i></div>
+      <div class="row" style="justify-content:space-between;margin-top:6px">
+        <span class="muted">${h(p.stage || '')} · 进度 ${p.progress}%</span>
+        <span class="muted">${p.days_left !== null ? '剩 ' + p.days_left + ' 天' : ''}</span>
+      </div>
+    </div>`).join('') : '<div class="empty"><b>还没有项目</b></div>';
+}
+
+/* 弹窗 */
+function closeModal() { $('mask').classList.remove('show'); }
+$('mask').onclick = e => { if (e.target === $('mask')) closeModal(); };
+
+window.openContract = async cid => {
+  $('mask').classList.add('show'); $('modalBox').innerHTML = '<p class="muted">加载中…</p>';
+  const c = await api('/api/client/contracts/' + cid);
+  const kv = [['合同号', c.contract_no], ['标题', c.title], ['服务商', c.provider_name || '—'],
+    ['金额', money(c.amount)], ['状态', c.status], ['签约日', fmtDay(c.signed_at)], ['交付日', fmtDay(c.due_date)],
+    ['关联项目', c.project_name || '—']].map(([k, v]) => `<div class="kv"><span class="k">${k}</span><b>${h(v)}</b></div>`).join('');
+  const dl = (c.deliveries || []).length ? '<div class="muted" style="margin:12px 0 4px">交付记录</div>' +
+    c.deliveries.map(x => `<div class="kv"><span class="k">${h(x.batch_no || '批次')}</span><b>${x.qty} 件 / 已签收 ${x.signed_qty} · ${h(x.status)}</b></div>`).join('') : '';
+  $('modalBox').innerHTML = `<h3>${h(c.contract_no)} · ${money(c.amount)}</h3>${kv}${dl}
+    <div class="row" style="margin-top:16px;justify-content:flex-end">
+      ${['已签','履行中','待验收'].includes(c.status) ? `<button class="btn" onclick="confirmContract(${c.id})">确认验收</button>` : ''}
+      <button class="btn ghost" onclick="closeModal()">关闭</button>
+    </div>`;
+};
+
+window.confirmContract = async cid => {
+  const ok = await uiConfirm({title: '确认验收', message: '确认这批交付已经验收完成？确认后合同状态会变成「已完成」。', okText: '确认验收'});
+  if (!ok) return;
+  await api('/api/client/contracts/' + cid + '/confirm', {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({note: '客户已确认验收'}),
+  });
+  toast('已确认验收');
+  closeModal();
+  overview();
+  if (currentView === 'contracts') contractsView();
+};
+
+function uiConfirm({title, message, okText = '确定'}) {
+  $('mask').classList.add('show');
+  $('modalBox').innerHTML = `<h3>${h(title)}</h3><p class="muted" style="line-height:1.8">${h(message)}</p>
+    <div class="row" style="justify-content:flex-end;margin-top:16px">
+      <button class="btn ghost" id="cfNo">取消</button>
+      <button class="btn" id="cfYes">${h(okText)}</button>
+    </div>`;
+  return new Promise(res => {
+    $('cfNo').onclick = () => { closeModal(); res(false); };
+    $('cfYes').onclick = () => { res(true); };
+  });
+}
+
+window.openProject = async pid => {
+  $('mask').classList.add('show'); $('modalBox').innerHTML = '<p class="muted">加载中…</p>';
+  const p = await api('/api/client/projects/' + pid);
+  const stages = ['需求确认', '方案报价', '打样', '批量生产', '交付验收', '已完成'];
+  const idx = Math.max(0, stages.indexOf(p.stage));
+  $('modalBox').innerHTML = `<h3>${h(p.name)}</h3>
+    <div class="muted" style="margin-bottom:10px">${h(p.provider_name || '')} · 交付 ${fmtDay(p.due_date)} · 进度 ${p.progress}%</div>
+    <div class="progress"><i style="width:${p.progress}%"></i></div>
+    <div class="roadmap" style="margin-top:14px">${stages.map((s, i) =>
+      `<div class="step ${i < idx ? 'done' : i === idx ? 'now' : ''}"><div class="d"></div>${s}<small>${i === idx ? '当前' : ''}</small></div>`).join('')}</div>
+    <div class="muted" style="margin:12px 0 4px">交付节点</div>
+    ${(p.timeline || []).map(t => `<div class="kv"><span class="k">${h(t.title)}</span><b>${h(t.status)}${t.due_date ? ' · ' + fmtDay(t.due_date) : ''}</b></div>`).join('') || '<p class="muted">暂无节点</p>'}
+    <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">关闭</button></div>`;
+};
+
+window.newDemand = async () => {
+  $('mask').classList.add('show');
+  $('modalBox').innerHTML = `<h3>发布需求</h3>
+    <div style="margin-bottom:10px"><div class="muted">需求标题</div>
+      <input id="ndTitle" style="width:100%" placeholder="如：采购 65W 快充 PCB，月 30 万片"></div>
+    <div class="row" style="margin-bottom:10px">
+      <div><div class="muted">类目</div><select id="ndCat"><option>印制电路板</option><option>五金</option><option>消费电子</option><option>电池</option><option>其他</option></select></div>
+      <div><div class="muted">预算</div><input id="ndBudget" placeholder="如 2-4 元/片"></div>
+      <div><div class="muted">截止日</div><input id="ndDeadline" type="date"></div>
+    </div>
+    <div style="margin-bottom:10px"><div class="muted">需求说明</div>
+      <textarea id="ndDesc" style="width:100%;min-height:90px" placeholder="规格、数量、交期要求"></textarea></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn ghost" onclick="closeModal()">取消</button>
+      <button class="btn" onclick="submitDemand()">发布</button>
+    </div>`;
+};
+
+window.submitDemand = async () => {
+  const title = $('ndTitle').value.trim();
+  if (title.length < 2) { toast('标题太短'); return; }
+  await api('/api/client/demands', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({title, category: $('ndCat').value, budget: $('ndBudget').value || null,
+      description: $('ndDesc').value || null, deadline: $('ndDeadline').value || null}),
+  });
+  toast('需求已发布');
+  closeModal();
+  _summary = null;
+  overview();
+  if (currentView === 'demands') { _summary = await api('/api/client/summary'); demandsView(); }
+};
+
+/* 沟通 */
+async function loadThreads() {
+  const d = await api('/api/chat/threads');
+  _chat.threads = d.items || [];
+  $('msgBadge').textContent = d.unread || 0;
+  $('msgBadge').classList.toggle('hide', !d.unread);
+  $('threadList').innerHTML = _chat.threads.length ? _chat.threads.map(t => `
+    <div class="thread ${t.id === _chat.id ? 'on' : ''}" onclick="openConv(${t.id})">
+      <div class="chat-avatar">${h((t.title || '会').slice(0, 1))}</div>
+      <div class="t"><div class="name">${h(t.title || '会话')}</div>
+        <div class="last">${h((t.last_body || '').slice(0, 24))}</div></div>
+      ${t.unread ? '<span class="dot2"></span>' : ''}
+    </div>`).join('') : '<div class="muted" style="padding:10px">还没有会话，服务商发起后会出现在这里</div>';
+}
+
+window.openConv = async id => {
+  _chat.id = id;
+  $('chatWrap').classList.add('viewing');
+  $('chatBack').style.display = 'inline-block';
+  const [conv, msgs] = await Promise.all([
+    api('/api/chat/conversations/' + id), api('/api/chat/conversations/' + id + '/messages')]);
+  _chat.msgs = msgs.items || []; _chat.me = msgs.me;
+  $('threadTitle').textContent = conv.title || '会话';
+  $('threadMeta').textContent = (conv.project_name || '') + (conv.project_name ? ' · ' : '') + '对接人：' +
+    (conv.members || []).filter(m => m.id !== msgs.me).map(m => m.real_name).join('、');
+  $('chatInput').disabled = false;
+  renderMsgs();
+  loadThreads();
+};
+
+function renderMsgs() {
+  const box = $('threadBody');
+  if (!_chat.msgs.length) { box.innerHTML = '<div class="empty"><b>还没有消息</b><p>发第一条吧</p></div>'; return; }
+  box.innerHTML = _chat.msgs.map(m => {
+    const mine = m.from_user_id === _chat.me;
+    let inner;
+    if (m.msg_type === 'contract') {
+      inner = `<div class="cardmsg" onclick="openContract(${m.ref_id || 0})"><div class="cm-t">${h(m.body)}</div><div class="cm-s">合同 · 点击查看</div></div>`;
+    } else if (m.msg_type === 'quote') {
+      inner = `<div class="cardmsg"><div class="cm-t">${h(m.body)}</div><div class="cm-s">报价单</div></div>`;
+    } else {
+      inner = h(m.body).replace(/\n/g, '<br>');
+    }
+    return `<div class="msg ${mine ? 'mine' : ''}"><div class="av">${h((m.sender_name || '?').slice(0, 1))}</div>
+      <div><div class="bub">${inner}<div class="meta">${h(m.sender_name || '')} · ${fmtTime(m.created_at)}</div></div></div></div>`;
+  }).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendMsg() {
+  const v = $('chatInput').value.trim();
+  if (!v || !_chat.id) return;
+  $('chatInput').value = '';
+  await api('/api/chat/conversations/' + _chat.id + '/messages', {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({body: v}),
+  });
+  const d = await api('/api/chat/conversations/' + _chat.id + '/messages');
+  _chat.msgs = d.items || [];
+  renderMsgs();
+  loadThreads();
+}
+
+/* 设置 */
+async function settingsView() {
+  const s = _summary || await api('/api/client/summary');
+  const c = s.company || {};
+  $('coInfo').innerHTML = [['企业名称', c.name], ['行业', c.industry], ['地区', (c.province || '') + (c.city || '')],
+    ['地址', c.address], ['联系人', c.contact_name], ['电话', c.contact_phone]].map(([k, v]) =>
+    `<div class="kv"><span class="k">${k}</span><b>${h(v || '—')}</b></div>`).join('');
+}
+
+$('stSave').onclick = async () => {
+  const p = {font: $('stFont').value, width: $('stWidth').value, density: 'cozy', palette: document.body.dataset.palette || 'ocean'};
+  const html = document.documentElement;
+  html.dataset.fs = p.font; if (p.width) html.dataset.width = p.width; else delete html.dataset.width;
+  try { await api('/api/me/prefs', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(p)}); toast('已保存'); }
+  catch (e) { toast('保存失败'); }
+};
+
+/* 路由 */
+const TITLES = {overview: '概览', demands: '我的需求', quotes: '报价', contracts: '合同与验收',
+                projects: '项目进度', chat: '消息', settings: '显示与企业资料'};
+const SUBS = {overview: '合同、项目、待确认事项', demands: '发布需求，服务商来报价',
+  quotes: '服务商给的报价与交期', contracts: '交付后在这里确认验收', projects: '只读进度，节点透明',
+  chat: '与服务商对接人沟通', settings: '显示偏好与企业资料'};
+let currentView = 'overview';
+async function go(v) {
+  if (!TITLES[v]) v = 'overview';
+  currentView = v;
+  document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  ['overview', 'demands', 'quotes', 'contracts', 'projects', 'chat', 'settings'].forEach(k =>
+    $('v-' + k).classList.toggle('hide', k !== v));
+  $('title').textContent = TITLES[v];
+  $('pageSub').textContent = SUBS[v] || '';
+  if (v === 'overview') await overview();
+  if (v === 'demands') { if (!_summary) _summary = await api('/api/client/summary'); await demandsView(); }
+  if (v === 'quotes') { if (!_summary) _summary = await api('/api/client/summary'); await quotesView(); }
+  if (v === 'contracts') await contractsView();
+  if (v === 'projects') await projectsView();
+  if (v === 'chat') { await loadThreads(); if (!_chat.id && _chat.threads.length) await openConv(_chat.threads[0].id); }
+  if (v === 'settings') await settingsView();
+}
+document.querySelectorAll('#menu button[data-view]').forEach(b => b.onclick = () => go(b.dataset.view));
+$('chatSend').onclick = sendMsg;
+$('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); } });
+$('chatBack').onclick = () => { $('chatWrap').classList.remove('viewing'); $('chatBack').style.display = 'none'; };
+$('newDemand').onclick = newDemand;
+
+(async () => {
+  await loadPrefs();
+  const q = new URLSearchParams(location.search);
+  await go(q.get('view') || 'overview');
+})();
+</script>
+</body>
+</html>

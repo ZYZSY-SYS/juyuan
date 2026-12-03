@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .api import accounts, auth, breakdown, business, chat, companies, customers, insight, matching, posts, profile, publish, quotes, security
+from .api import accounts, auth, breakdown, business, chat, client, companies, contract_center, customers, insight, matching, posts, profile, publish, quotes, security, workspace
 from .core.config import settings
 
 import pathlib
@@ -28,6 +28,9 @@ app.include_router(quotes.router)
 app.include_router(chat.router)
 app.include_router(publish.router)
 app.include_router(security.router)
+app.include_router(workspace.router)
+app.include_router(contract_center.router)
+app.include_router(client.router)
 
 
 @app.get("/api/health", tags=["system"])
@@ -52,6 +55,9 @@ def workspace():
 @app.get("/wall", include_in_schema=False)
 def demand_wall():
     return FileResponse(_STATIC / "wall.html", headers={"Cache-Control": "no-store, must-revalidate"})
+@app.get("/client", include_in_schema=False)
+def client_portal():
+    return FileResponse(_STATIC / "client.html", headers={"Cache-Control": "no-store, must-revalidate"})
 
 # 静态资源（图标等）
 app.mount("/assets", StaticFiles(directory=str(_STATIC_DIR)), name="assets")

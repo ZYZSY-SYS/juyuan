@@ -6,6 +6,8 @@ venv/
 node_modules/
 dist/
 .pytest_cache/
+scripts/_server.log*
+scripts/_*.py
 docs/测试证据/*.html
 交付物/*.docx
 交付物/*.pptx

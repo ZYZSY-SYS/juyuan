@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon-64.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon-180.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>聚源 · 企业资源撮合平台</title>
+<title>聚源 · 企业服务交易平台</title>
 <meta name="description" content="聚源：企业资源撮合平台 —— 需求拆解、智能匹配、对接跟进、合同应收一体化">
 <style>
   :root{
@@ -161,7 +161,7 @@
 <body data-palette="ocean">
 
 <div class="topbar"><div class="wrap">
-  <div><a href="#ability">平台能力</a><a href="#flow">服务流程</a><a href="/wall">需求墙</a><a href="#region">区域覆盖</a></div>
+  <div><a href="#twopaths">两条路</a><a href="#ability">平台能力</a><a href="#flow">服务流程</a><a href="/wall">需求广场</a><a href="#region">区域覆盖</a></div>
   <div class="palette">
     <span class="muted" style="margin-right:6px">配色</span>
     <i data-p="ocean" class="on" style="background:#1d4ed8"></i>
@@ -171,11 +171,12 @@
 </div></div>
 
 <header><div class="wrap">
-  <div class="logo"><i></i>聚源 · 企业资源撮合平台</div>
+  <div class="logo"><i></i>聚源 · 企业服务交易平台</div>
   <nav>
+    <a href="#twopaths">两条路</a>
     <a href="#ability">平台能力</a>
     <a href="#flow">服务流程</a>
-    <a href="/wall">需求墙</a>
+    <a href="/wall">需求广场</a>
     <a href="#region">区域覆盖</a>
   </nav>
   <button class="btn" id="loginBtn">登录</button>
@@ -184,11 +185,11 @@
 <section class="hero">
   <div class="blob b1"></div><div class="blob b2"></div>
   <div class="wrap">
-    <h1>让企业的<em>资源</em>与<em>需求</em><br>在同一个工作台上相遇</h1>
-    <p>整合资源、拆解需求、智能匹配、跟进对接、结算账款——一套系统跑完企业服务全流程。</p>
+    <h1>发需求，最快<em>1 小时</em>拿到报价<br>找到能交付的人，比找到便宜的人更重要</h1>
+    <p>企业服务交易 + 交付协作：顾客发需求、比报价、跟进度；服务商接单、签合同、拆任务、交付验收。</p>
     <div class="cta">
-      <button class="btn primary lg" id="ctaLogin">登录进入工作台</button>
-      <a class="btn lg" href="/wall">逛逛需求墙</a>
+      <button class="btn primary lg" id="ctaLogin">我要发需求</button>
+      <button class="btn lg" id="bandLogin">我是服务商，去接单</button>
     </div>
     <div class="metrics">
       <div class="metric"><b data-count="0" id="mCo">0</b><span>真实企业（公开信息）</span></div>
@@ -198,6 +199,34 @@
     </div>
   </div>
 </section>
+
+<section id="twopaths" style="background:var(--soft);border-block:1px solid var(--line)"><div class="wrap">
+  <p class="eyebrow">TWO SIDES</p>
+  <h2 class="big">两条路，各一套界面</h2>
+  <p class="lead">顾客看进度和报价，工作者看项目和任务；同一个合同，两边看到的是同一份数据。</p>
+  <div class="cards">
+    <div class="card">
+      <div class="k">我是顾客</div>
+      <h3>发需求 → 看报价 → 签合同 → 跟进度</h3>
+      <p>发布需求进公开广场，服务商报价后横向对比；合同在线查看，交付后一键验收。</p>
+      <ul><li>需求 AI 拆解，说人话就行</li><li>报价比价，交期与起订量一起看</li><li>项目进度只读透明，交付物可下载</li></ul>
+      <div style="margin-top:14px"><button class="btn" onclick="goApp()">进入客户中心</button></div>
+    </div>
+    <div class="card">
+      <div class="k">我是工作者</div>
+      <h3>接单 → 报价 → 接合同 → 拆任务 → 交付</h3>
+      <p>服务商员工的工作台：客户、合同中心、项目路线图、任务看板、汇报和 AI 助手。</p>
+      <ul><li>上级派合同和项目，下级领任务</li><li>群聊能把客户和同事拉在一起</li><li>AI 排期建议与延期风险提示</li></ul>
+      <div style="margin-top:14px"><button class="btn" onclick="goApp()">进入工作台</button></div>
+    </div>
+  </div>
+  <div class="row" style="margin-top:18px;gap:8px;flex-wrap:wrap">
+    <span class="muted" style="margin-right:6px">服务类目</span>
+    <span class="chip">印制电路板</span><span class="chip">五金加工</span><span class="chip">消费电子</span>
+    <span class="chip">电池储能</span><span class="chip">包装印刷</span><span class="chip">检测认证</span>
+    <span class="chip">物流仓储</span><span class="chip">软件开发</span>
+  </div>
+</div></section>
 
 <section id="ability"><div class="wrap">
   <p class="eyebrow">WHAT WE DO</p>
@@ -290,10 +319,14 @@
 </div></footer>
 
 <div class="mask" id="mask"><div class="modal">
-  <h3>登录工作台</h3>
-  <p class="s">登录后可检索企业、发起对接、查看业务与财务</p>
-  <label>账号</label><input id="u" value="admin">
-  <label>密码</label><input id="p" type="password" value="Admin@123">
+  <h3>登录</h3>
+  <p class="s">顾客账号进「客户中心」，工作者账号进「工作台」</p>
+  <label>账号</label><input id="u" value="boss01">
+  <label>密码</label><input id="p" type="password" value="Demo@123">
+  <p class="muted" style="font-size:12px;margin:10px 0 0;line-height:1.8">
+    演示账号：boss01（部门经理）/ staff01（员工）/ client01（顾客）<br>
+    密码都是 Demo@123
+  </p>
   <div class="err" id="err"></div>
   <div class="row"><button class="btn" id="cancel">取消</button><button class="btn primary" id="ok">登录</button></div>
 </div></div>
@@ -317,25 +350,31 @@ document.querySelectorAll('.palette i').forEach(el => {
 
 /* 登录 */
 const openLogin = () => $('mask').classList.add('show');
-const goApp = () => hasToken() ? location.href = '/app' : openLogin();
+const homeOf = u => (u && u.account_type === 'customer') ? '/client' : '/app';
+const goApp = () => {
+  if (!hasToken()) { openLogin(); return; }
+  let u = {};
+  try { u = JSON.parse(localStorage.getItem('dsh_user') || '{}'); } catch (e) {}
+  location.href = homeOf(u);
+};
 $('loginBtn').onclick = goApp;
 $('ctaLogin').onclick = goApp;
 $('bandLogin').onclick = goApp;
 $('footLogin').onclick = e => { e.preventDefault(); goApp(); };
 $('cancel').onclick = () => $('mask').classList.remove('show');
 $('mask').onclick = e => { if (e.target === $('mask')) $('mask').classList.remove('show'); };
-if (hasToken()) $('loginBtn').textContent = '进入工作台';
+if (hasToken()) $('loginBtn').textContent = '进入';
 $('ok').onclick = async () => {
   $('err').textContent = '';
   const r = await fetch('/api/auth/login', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({username: $('u').value.trim(), password: $('p').value})
   });
-  if (!r.ok) { $('err').textContent = '账号或密码错误（演示：admin / Admin@123）'; return; }
+  if (!r.ok) { $('err').textContent = '账号或密码错误（演示：boss01 / Demo@123）'; return; }
   const d = await r.json();
   localStorage.setItem(TOKEN_KEY, d.access_token);
   localStorage.setItem('dsh_user', JSON.stringify(d.user));
-  location.href = '/app';
+  location.href = homeOf(d.user);
 };
 
 /* 数字动画 + 入场 */

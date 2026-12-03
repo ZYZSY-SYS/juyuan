@@ -37,6 +37,9 @@ def _build_schema() -> None:
         cur.execute(f"CREATE DATABASE {TEST_DB} DEFAULT CHARSET utf8mb4")
         cur.execute(f"USE {TEST_DB}")
         for stmt in [s.strip() for s in schema.split(";") if s.strip()]:
+            # 去掉注释行再判断，避免 " -- 注释\nCREATE TABLE" 这类块被跳过
+            stmt = "\n".join(line for line in stmt.splitlines()
+                             if not line.strip().startswith("--")).strip()
             if not stmt.upper().startswith("CREATE TABLE"):
                 continue
             try:

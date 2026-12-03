@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from ..core.security import create_token, verify_password
@@ -27,9 +27,17 @@ def login(body: LoginIn, db: Session = Depends(get_db)):
     if not user or not verify_password(body.password, user.password_hash):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "用户名或密码错误")
     token = create_token(user.id, user.role_code, user.department_id)
+    has_sub = db.execute(text("SELECT 1 FROM users WHERE supervisor_id=:u AND is_active=1 LIMIT 1"),
+                         {"u": user.id}).first() is not None
+    is_manager = bool(user.role_code == "admin" or user.is_owner or has_sub)
     return {"access_token": token,
             "user": {"id": user.id, "name": user.real_name, "role": user.role_code,
-                     "department_id": user.department_id}}
+                     "department_id": user.department_id,
+                     "company_id": user.company_id,
+                     "account_type": user.account_type or "worker",
+                     "is_manager": is_manager,
+                     "is_owner": bool(user.is_owner),
+                     "perms": (user.perms or "").split(",") if user.perms else []}}
 
 
 @router.get("/me")
