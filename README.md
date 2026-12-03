@@ -25,18 +25,26 @@
 
 ## 环境与启动
 
-1. 启动 MySQL（本机免安装版，无 Windows 服务）：
-   `E:\MySQL\start-mysql.bat`
-2. 后端与页面（8000 端口，FastAPI 同时托管页面）：
-   ```
-   .venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
-   ```
-   或者直接跑 `scripts\start_dev.ps1`（会检查 MySQL、建库、启动并打开浏览器）。
-3. 数据库升级到 v2（已有库执行一次）：
-   ```
-   .venv\Scripts\python.exe scripts\migrate_v2.py
-   .venv\Scripts\python.exe scripts\seed_demo_v2.py
-   ```
+**最省事的方式：双击项目根目录的 `启动项目.bat`。**
+
+它会依次：启动便携版 MySQL（3306）→ 等数据库真正能连 → 检查 `customer_enable` → 启动后端（8000）→ 等 `/api/health` 返回 → 自动打开浏览器。窗口里会打印三个演示账号。
+
+手动启动（等价）：
+
+```
+E:\MySQL\start-mysql.bat
+.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+```
+
+> MySQL 是免安装版，**关机/重启后不会自启**。如果页面提示「数据库没启动」或登录一直失败，双击 `启动项目.bat` 等 10 秒即可。
+> `http://127.0.0.1:8000/api/health` 会返回 `{"status":"ok","db":true}`；`db:false` 就说明 MySQL 没起来。
+
+数据库结构升级（已有旧库才需要执行一次）：
+
+```
+.venv\Scripts\python.exe scripts\migrate_v2.py
+.venv\Scripts\python.exe scripts\seed_demo_v2.py
+```
 
 ## 目录
 - `backend/` 后端（FastAPI 分层：api / core / models / schemas / services）

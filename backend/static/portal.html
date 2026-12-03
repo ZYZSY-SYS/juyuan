@@ -375,16 +375,52 @@ $('mask').onclick = e => { if (e.target === $('mask')) $('mask').classList.remov
 if (hasToken()) $('loginBtn').textContent = '进入';
 $('ok').onclick = async () => {
   $('err').textContent = '';
-  const r = await fetch('/api/auth/login', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({username: $('u').value.trim(), password: $('p').value})
-  });
-  if (!r.ok) { $('err').textContent = '账号或密码错误（演示：boss01 / Demo@123）'; return; }
+  let r;
+  try {
+    r = await fetch('/api/auth/login', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({username: $('u').value.trim(), password: $('p').value})
+    });
+  } catch (e) {
+    $('err').textContent = '连不上后端服务：请双击项目里的「启动项目.bat」，等 10 秒再试';
+    return;
+  }
+  if (!r.ok) {
+    let hint = '账号或密码错误（演示：boss01 / Demo@123）';
+    if (r.status >= 500) {
+      hint = '后端出错（' + r.status + '）：请重跑「启动项目.bat」';
+      try {
+        const h = await (await fetch('/api/health', {cache: 'no-store'})).json();
+        if (h && h.db === false) {
+          hint = '数据库没启动（MySQL 没运行）：双击项目里的「启动项目.bat」，等 10 秒再试';
+        }
+      } catch (e) { /* 后端整个挂了就保持上面的提示 */ }
+    }
+    $('err').textContent = hint;
+    return;
+  }
   const d = await r.json();
   localStorage.setItem(TOKEN_KEY, d.access_token);
   localStorage.setItem('dsh_user', JSON.stringify(d.user));
   location.href = homeOf(d.user);
 };
+
+/* 健康检查：MySQL 没起来时在顶部给一条明确提示，避免用户对着登录框反复试密码 */
+(async () => {
+  let db = true, reachable = true;
+  try {
+    const h = await (await fetch('/api/health', {cache: 'no-store'})).json();
+    db = h.db !== false;
+  } catch (e) { reachable = false; }
+  if (db && reachable) return;
+  const bar = document.createElement('div');
+  bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:200;background:#fff1f0;color:#cf1322;' +
+    'border-bottom:1px solid #ffccc7;padding:10px 16px;font-size:13px;text-align:center;line-height:1.7';
+  bar.innerHTML = reachable
+    ? '⚠ MySQL 没有启动，登录会失败。请双击项目里的 <b>启动项目.bat</b>（或运行 <b>scripts\\start_dev.ps1</b>），等 10 秒再刷新本页。'
+    : '⚠ 后端服务没有启动。请双击项目里的 <b>启动项目.bat</b>，等 10 秒再刷新本页。';
+  document.body.prepend(bar);
+})();
 
 /* 数字动画 + 入场 */
 function countUp(el) {
