@@ -80,7 +80,13 @@
   .btn:disabled{opacity:.5;cursor:not-allowed}
   .hide{display:none!important}
   .grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}
-  @media(max-width:1000px){.layout{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}aside{position:static;height:auto}}
+  /* 平板/小笔记本：保留左侧栏，只收窄，不拆布局 */
+  @media(max-width:1100px){
+    .layout{grid-template-columns:184px 1fr}
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .grid2{grid-template-columns:1fr}
+    main{padding:16px 16px 48px}
+  }
   .timeline{list-style:none;padding:0;margin:0}
   .timeline li{position:relative;padding:0 0 16px 20px;border-left:2px solid #e5e7eb;margin-left:4px}
   .timeline li:last-child{border-color:transparent}
@@ -206,12 +212,12 @@
       transition-duration:.01ms !important;scroll-behavior:auto !important}
   }
 
-  .tiles > .tile:nth-child(1){grid-column:span 2}
+  .kpis > .tile:nth-child(1){grid-column:span 2}
   .tiles > .tile:nth-child(1) b{font-size:32px}
-  @media(max-width:720px){.tiles > .tile:nth-child(1){grid-column:span 1}}
+  @media(max-width:720px){.kpis > .tile:nth-child(1){grid-column:span 1}}
 
   /* 移动端：侧栏变顶部横向导航，表格可横滑 */
-  @media (max-width: 900px){
+  @media (max-width: 768px){
     .layout{grid-template-columns:1fr}
     aside{position:sticky;top:0;height:auto;flex-direction:row;align-items:center;
           padding:8px;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto;z-index:30}
@@ -227,16 +233,16 @@
     .grid2{grid-template-columns:1fr}
     .grid2 > *, .kpis > *, .tiles > *{min-width:0}
     .kpis{grid-template-columns:repeat(2,1fr)}
-    .tiles{grid-template-columns:repeat(2,1fr)}
-    .tiles > .tile:nth-child(1){grid-column:span 2}
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .kpis > .tile:nth-child(1){grid-column:span 2}
     .card{overflow-x:auto;padding:12px}
     table{display:block;overflow-x:auto;white-space:nowrap;max-width:100%}
     .co-grid{grid-template-columns:1fr}
     .chat-wrap{grid-template-columns:1fr}
   }
-  @media (max-width: 560px){
+  @media (max-width: 480px){
     .kpis,.tiles{grid-template-columns:1fr}
-    .tiles > .tile:nth-child(1){grid-column:span 1}
+    .kpis > .tile:nth-child(1){grid-column:span 1}
     .top{flex-direction:column;align-items:flex-start;gap:8px}
   }
 </style>
