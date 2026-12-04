@@ -108,18 +108,32 @@ def _ai_items(text: str, key: str, db: Session) -> list[dict] | None:
         client = OpenAI(api_key=key, base_url=os.getenv("LLM_BASE_URL", "https://api.deepseek.com"))
         tags = _tag_vocab(db)
         prompt = (
-            f"用户想做：{text}。请拆解为采购/生产/服务环节，最多 8 项。\n"
+            f"用户想做：{text}。请按 BOM / 供应链把它拆成 **5-6 个具体环节**，按重要性从高到低。\n"
+            "环节名要具体（例如：电芯、电池PACK、外壳注塑、PCBA贴片、认证检测），"
+            "**不要用「采购/生产/服务/销售」这类泛词**。\n"
             "只输出 JSON 数组，不要任何解释，每项形如：\n"
-            '{"link":"环节名","item":"具体需求","spec":"规格说明","tags":["标签1"]}\n'
-            f"tags 必须从下面词表中选 1-2 个，不得自造；若该环节在词表中确实没有合适标签，就输出空数组 []：{', '.join(tags)}"
+            '{"link":"具体环节名","item":"这个环节要解决什么","spec":"规格或要求","tags":["标签1"]}\n'
+            f"tags 从下面词表里选 1-2 个与环节直接相关的品类词；没有合适的就输出 []，"
+            f"不要用「供应链/品牌/科技/制造」这类泛词硬凑：{', '.join(tags)}"
         )
         r = client.chat.completions.create(model=os.getenv("LLM_MODEL", "deepseek-chat"),
                                            messages=[{"role": "user", "content": prompt}], timeout=25)
         content = r.choices[0].message.content.strip()
         start, end = content.find("["), content.rfind("]")
         data = json.loads(content[start:end + 1])
-        return [{"link": d.get("link", ""), "item": d.get("item", ""),
-                 "spec": d.get("spec", ""), "tags": d.get("tags", [])} for d in data][:8]
+        # 过滤「采购/生产/服务」这类泛化环节；太少或太泛就退回规则模板
+        generic = {"采购", "生产", "服务", "销售", "研发", "制造", "运营", "管理", "供应"}
+        data = [d for d in data if (d.get("link") or "").strip() not in generic]
+        if len(data) < 4:
+            return None
+        block_tags = {"供应链", "品牌", "数字化", "互联网", "科技", "工业", "自动化",
+                      "出海", "管理", "平台", "零售", "制造"}
+        out = []
+        for d in data:
+            tags = [t for t in (d.get("tags") or []) if t not in block_tags][:2]
+            out.append({"link": d.get("link", ""), "item": d.get("item", ""),
+                        "spec": d.get("spec", ""), "tags": tags})
+        return out[:6]
     except Exception:
         return None
 
@@ -145,6 +159,18 @@ def breakdown(body: ReqIn, user: User = Depends(current_user), db: Session = Dep
         tpl = TEMPLATES.get(product, GENERIC)
         items = [{"link": a, "item": a, "spec": b, "tags": [t for t in c.split(",") if t]} for a, b, c in tpl]
 
+    # 去重 + 控制条数（页面默认只展示前 6 项，其余折叠）
+    seen, cleaned = set(), []
+    for it in items:
+        key = (it.get("link") or it.get("item") or "").strip()
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        cleaned.append(it)
+    items = cleaned[:6]
+    for i, it in enumerate(items, 1):
+        it["priority"] = "核心" if i <= 2 else ("重要" if i <= 4 else "一般")
+
     db.execute(text("INSERT INTO breakdowns(input_text,product,item_count,degraded,provider,created_by) "
                     "VALUES (:t,:p,:n,:d,:pv,:u)"),
                {"t": body.text, "p": product, "n": len(items),
@@ -154,7 +180,7 @@ def breakdown(body: ReqIn, user: User = Depends(current_user), db: Session = Dep
     out, matched_total = [], 0
     for i, it in enumerate(items, 1):
         tags = it.get("tags") or []
-        cands = _match_companies(db, tags, 3)
+        cands = _match_companies(db, tags, 2)
         if cands:
             matched_total += 1
         db.execute(text("""INSERT INTO breakdown_items
@@ -166,7 +192,7 @@ def breakdown(body: ReqIn, user: User = Depends(current_user), db: Session = Dep
              "c": ",".join(str(c["id"]) for c in cands)[:200],
              "n": "" if cands else "库内暂无匹配供应商"})
         out.append({"seq": i, "link": it.get("link"), "item": it.get("item"),
-                    "spec": it.get("spec"), "tags": tags,
+                    "spec": it.get("spec"), "tags": tags, "priority": it.get("priority"),
                     "candidates": cands, "matched": bool(cands)})
 
     db.execute(text("UPDATE breakdowns SET matched_count=:m WHERE id=:id"),
@@ -174,14 +200,16 @@ def breakdown(body: ReqIn, user: User = Depends(current_user), db: Session = Dep
     db.commit()
     return {"id": bid, "input": body.text, "product": product,
             "degraded": degraded, "provider": provider,
-            "item_count": len(out), "matched_count": matched_total, "items": out}
+            "item_count": len(out), "matched_count": matched_total,
+            "summary": f"「{product}」拆成 {len(out)} 个环节，{matched_total} 个已找到可对接企业",
+            "items": out}
 
 
 @router.get("/breakdowns")
 def history(user: User = Depends(current_user), db: Session = Depends(get_db)):
     return [dict(r) for r in db.execute(text(
         "SELECT id, input_text, product, item_count, matched_count, degraded, created_at "
-        "FROM breakdowns ORDER BY id DESC LIMIT 20")).mappings()]
+        "FROM breakdowns ORDER BY id DESC LIMIT 10")).mappings()]
 
 
 @router.get("/breakdowns/{bid}")

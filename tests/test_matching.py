@@ -6,10 +6,14 @@ def test_breakdown_recharge(client, h_owner):
     r = client.post("/api/breakdown", headers=h_owner, json={"text": "我要做一款充电宝"})
     assert r.status_code == 200
     d = r.json()
-    assert d["item_count"] >= 8
+    # v3：页面只保留最关键 6 个环节（规则模板原来 10 个）
+    assert 4 <= d["item_count"] <= 6
     assert d["degraded"] is True          # 测试环境无 LLM key，走规则模板
     assert d["provider"] == "rule-engine"
     assert isinstance(d["items"], list)
+    assert d["summary"]
+    assert d["items"][0]["priority"] == "核心"
+    assert all(len(it["candidates"]) <= 2 for it in d["items"])
 
 
 def test_breakdown_items_have_candidates(client, h_owner):
