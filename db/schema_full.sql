@@ -793,3 +793,23 @@ CREATE TABLE IF NOT EXISTS `project_applications` (
   KEY `idx_pa_user` (`user_id`),
   KEY `idx_pa_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE IF NOT EXISTS `project_proposals` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `company_id` int NOT NULL COMMENT '申报人所属服务商',
+  `customer_company_id` int NOT NULL COMMENT '客户企业',
+  `user_id` int NOT NULL COMMENT '申报人',
+  `name` varchar(120) NOT NULL,
+  `description` varchar(500) DEFAULT NULL,
+  `expected_amount` decimal(12,2) DEFAULT NULL,
+  `expected_due_date` date DEFAULT NULL,
+  `status` varchar(10) NOT NULL DEFAULT '待审批' COMMENT '待审批/已批准/已驳回/已撤回',
+  `project_id` int DEFAULT NULL COMMENT '批准后生成的项目',
+  `reviewed_by` int DEFAULT NULL,
+  `review_note` varchar(300) DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `reviewed_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_pp_company` (`company_id`),
+  KEY `idx_pp_user` (`user_id`),
+  KEY `idx_pp_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

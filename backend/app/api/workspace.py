@@ -534,6 +534,126 @@ def review_application(aid: int, body: AppReviewIn, user: User = Depends(current
     return {"ok": True, "status": status}
 
 
+# ---------------------------------------------------------------- 项目申报（员工发现机会 → 管理层决策）
+class ProposalIn(BaseModel):
+    customer_company_id: int
+    name: str = Field(min_length=2, max_length=120)
+    description: str | None = Field(default=None, max_length=500)
+    expected_amount: float | None = None
+    expected_due_date: date | None = None
+
+
+class ProposalReviewIn(BaseModel):
+    approve: bool
+    note: str | None = Field(default=None, max_length=300)
+    owner_id: int | None = None
+
+
+@router.post("/proposals", status_code=201)
+def create_proposal(body: ProposalIn, user: User = Depends(current_user),
+                    db: Session = Depends(get_db)):
+    cid = _need_company(user)
+    if not db.execute(text("SELECT 1 FROM companies WHERE id=:i"),
+                      {"i": body.customer_company_id}).first():
+        raise HTTPException(404, "客户企业不存在")
+    db.execute(text("""INSERT INTO project_proposals(company_id,customer_company_id,user_id,
+                       name,description,expected_amount,expected_due_date)
+                       VALUES (:c,:cc,:u,:n,:d,:a,:due)"""),
+               {"c": cid, "cc": body.customer_company_id, "u": user.id, "n": body.name,
+                "d": body.description, "a": body.expected_amount, "due": body.expected_due_date})
+    pid = db.execute(text("SELECT LAST_INSERT_ID()")).scalar()
+    db.execute(text("INSERT INTO audit_logs(user_id,action,detail) VALUES (:u,'proposal.create',:d)"),
+               {"u": user.id, "d": f"proposal#{pid} {body.name}"[:300]})
+    db.commit()
+    return {"id": pid, "ok": True}
+
+
+@router.get("/proposals")
+def list_proposals(scope: str = "mine", status: str | None = None,
+                   user: User = Depends(current_user), db: Session = Depends(get_db)):
+    params: dict = {}
+    if scope == "team":
+        if not is_manager(db, user):
+            raise HTTPException(403, "只有管理者可以查看团队申报")
+        where = "p.company_id=:cid"
+        params["cid"] = user.company_id
+    else:
+        where = "p.user_id=:uid"
+        params["uid"] = user.id
+    if status:
+        where += " AND p.status=:st"
+        params["st"] = status
+    rows = _rows(db.execute(text(f"""
+        SELECT p.*, cc.name AS customer_name, u.real_name AS user_name,
+               u.position AS user_position, rv.real_name AS reviewer_name,
+               pr.name AS project_name
+        FROM project_proposals p
+        LEFT JOIN companies cc ON cc.id=p.customer_company_id
+        JOIN users u ON u.id=p.user_id
+        LEFT JOIN users rv ON rv.id=p.reviewed_by
+        LEFT JOIN projects pr ON pr.id=p.project_id
+        WHERE {where}
+        ORDER BY p.status<>'待审批', p.id DESC LIMIT 100"""), params).mappings())
+    return {"total": len(rows), "items": rows}
+
+
+@router.post("/proposals/{pid}/review")
+def review_proposal(pid: int, body: ProposalReviewIn, user: User = Depends(current_user),
+                    db: Session = Depends(get_db)):
+    p = db.execute(text("SELECT * FROM project_proposals WHERE id=:i"),
+                   {"i": pid}).mappings().first()
+    if not p:
+        raise HTTPException(404, "申报不存在")
+    if user.role_code != "admin" and user.company_id and p["company_id"] != user.company_id:
+        raise HTTPException(403, "只能审批本公司的申报")
+    if not is_manager(db, user):
+        raise HTTPException(403, "只有管理者可以审批立项")
+    if p["user_id"] == user.id:
+        raise HTTPException(400, "不能审批自己的申报")
+    if p["status"] != "待审批":
+        raise HTTPException(409, f"该申报已处理（{p['status']}）")
+    if body.approve:
+        owner = body.owner_id or p["user_id"]
+        db.execute(text("""INSERT INTO projects(company_id,customer_company_id,name,stage,status,
+                           owner_id,due_date,description,created_by)
+                           VALUES (:c,:cc,:n,'需求确认','进行中',:o,:due,:d,:by)"""),
+                   {"c": p["company_id"], "cc": p["customer_company_id"], "n": p["name"],
+                    "o": owner, "due": p["expected_due_date"], "d": p["description"],
+                    "by": user.id})
+        new_pid = db.execute(text("SELECT LAST_INSERT_ID()")).scalar()
+        for uid in {owner, p["user_id"]}:
+            db.execute(text("INSERT IGNORE INTO project_members(project_id,user_id,role) VALUES (:p,:u,'成员')"),
+                       {"p": new_pid, "u": uid})
+        db.execute(text("""UPDATE project_proposals
+                           SET status='已批准', project_id=:np, reviewed_by=:u,
+                               review_note=:n, reviewed_at=NOW() WHERE id=:i"""),
+                   {"np": new_pid, "u": user.id, "n": body.note, "i": pid})
+        status, out_pid = "已批准", new_pid
+    else:
+        db.execute(text("""UPDATE project_proposals
+                           SET status='已驳回', reviewed_by=:u, review_note=:n, reviewed_at=NOW()
+                           WHERE id=:i"""), {"u": user.id, "n": body.note, "i": pid})
+        status, out_pid = "已驳回", None
+    db.execute(text("INSERT INTO audit_logs(user_id,action,detail) VALUES (:u,'proposal.review',:d)"),
+               {"u": user.id, "d": f"proposal#{pid} {status}"[:300]})
+    db.commit()
+    return {"ok": True, "status": status, "project_id": out_pid}
+
+
+@router.delete("/proposals/{pid}")
+def withdraw_proposal(pid: int, user: User = Depends(current_user),
+                      db: Session = Depends(get_db)):
+    p = db.execute(text("SELECT * FROM project_proposals WHERE id=:i AND user_id=:u"),
+                   {"i": pid, "u": user.id}).mappings().first()
+    if not p:
+        raise HTTPException(404, "申报不存在")
+    if p["status"] != "待审批":
+        raise HTTPException(409, f"申报已处理（{p['status']}），不能撤回")
+    db.execute(text("UPDATE project_proposals SET status='已撤回' WHERE id=:i"), {"i": pid})
+    db.commit()
+    return {"ok": True}
+
+
 # ---------------------------------------------------------------- 任务
 class TaskIn(BaseModel):
     project_id: int
@@ -798,8 +918,19 @@ def agenda(user: User = Depends(current_user), db: Session = Depends(get_db)):
             JOIN users u ON u.id=a.user_id
             WHERE a.status='待审批' AND p.company_id=:cid
             ORDER BY a.id DESC LIMIT 20"""), {"cid": user.company_id}).mappings())
+    # 待审批：员工申报的新项目
+    pending_proposals = []
+    if mgr and user.company_id:
+        pending_proposals = _rows(db.execute(text("""
+            SELECT pp.id, pp.name, pp.description, pp.created_at, u.real_name AS user_name,
+                   cc.name AS customer_name
+            FROM project_proposals pp JOIN users u ON u.id=pp.user_id
+            LEFT JOIN companies cc ON cc.id=pp.customer_company_id
+            WHERE pp.status='待审批' AND pp.company_id=:cid
+            ORDER BY pp.id DESC LIMIT 20"""), {"cid": user.company_id}).mappings())
     return {"tasks": tasks, "contracts": contracts, "pending_reports": pending_reports,
-            "pending_apps": pending_apps, "unread": unread, "is_manager": mgr}
+            "pending_apps": pending_apps, "pending_proposals": pending_proposals,
+            "unread": unread, "is_manager": mgr}
 
 
 # ---------------------------------------------------------------- 显示偏好

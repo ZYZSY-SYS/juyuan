@@ -455,6 +455,7 @@
         <div class="row" style="margin-bottom:10px">
           <button class="tab on" data-pjtab="mine">我的项目</button>
           <button class="tab hide" data-pjtab="open" id="pjOpenTab">可申请 <span class="chip p" id="pjOpenCount"></span></button>
+          <button class="tab hide" data-pjtab="proposals" id="pjPropTab">我的申报</button>
           <span class="muted" id="pjHint" style="margin-left:auto"></span>
         </div>
         <div class="filters">
@@ -462,6 +463,7 @@
           <select id="pjStatus"><option value="">全部状态</option><option>进行中</option><option>已完成</option><option>已暂停</option></select>
           <button class="btn" id="pjSearch">查询</button>
           <span style="margin-left:auto"></span>
+          <button class="btn ghost" id="pjPropose">申报项目</button>
           <button class="btn ghost" id="pjNew">新建项目</button>
         </div>
       </div>
@@ -2968,7 +2970,7 @@ async function viewDashboard() {
   const kpis = [
     [ag.tasks.length, '今日待办'],
     [active.length, '进行中项目'],
-    [ag.pending_reports.length + (ag.pending_apps || []).length, '待我处理'],
+    [ag.pending_reports.length + (ag.pending_apps || []).length + (ag.pending_proposals || []).length, '待我处理'],
     [ag.unread, '未读消息'],
   ];
   $('kpis').innerHTML = kpis.map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
@@ -3003,6 +3005,13 @@ async function viewDashboard() {
 
   const pend = [];
   if (ag.is_manager) {
+    (ag.pending_proposals || []).forEach(x => pend.push(`
+      <div class="list-item">
+        <span class="chip p">申报</span>
+        <div class="grow"><div class="tt">${h(x.user_name)} 申报「${h(x.name)}」</div>
+          <div class="ss">${h(x.customer_name || '')} · ${h((x.description || '').slice(0, 40))}</div></div>
+        <button class="btn ghost" onclick="event.stopPropagation();gotoProposals()">去审批</button>
+      </div>`));
     (ag.pending_apps || []).forEach(a => pend.push(`
       <div class="list-item">
         <span class="chip p">申请</span>
@@ -3235,9 +3244,17 @@ function openProjectCard(p) {
 
 async function viewProjects() {
   $('pjList').innerHTML = skeletonCards(3);
+  const isMgr = !_me || _me.can_manage_team;
   const openTab = $('pjOpenTab');
-  if (openTab) openTab.classList.toggle('hide', !_me || _me.can_manage_team);
-  if (_pjTab === 'open') {
+  if (openTab) openTab.classList.toggle('hide', isMgr);
+  const propTab = $('pjPropTab');
+  if (propTab) {
+    propTab.classList.toggle('hide', !_me);
+    propTab.textContent = isMgr ? '待审申报' : '我的申报';
+  }
+  if (_pjTab === 'proposals') {
+    await viewProposals();
+  } else if (_pjTab === 'open') {
     await viewOpenProjects();
   } else {
     const q = new URLSearchParams();
@@ -3292,6 +3309,110 @@ async function viewOpenProjects() {
   }
   $('pjList').innerHTML = d.items.map(openProjectCard).join('');
 }
+
+async function viewProposals() {
+  const isMgr = !_me || _me.can_manage_team;
+  const d = await api('/api/proposals?scope=' + (isMgr ? 'team' : 'mine'));
+  if (!d.total) {
+    $('pjList').innerHTML = emptyState({
+      icon: 'doc', title: isMgr ? '还没有待审的申报' : '还没有申报过项目',
+      hint: isMgr ? '员工申报后会出现在这里，批准后自动生成项目' : '点右上角「申报项目」，把客户机会报给管理层',
+    });
+    return;
+  }
+  const pill = st => st === '待审批' ? 'warn' : st === '已批准' ? 'ok' : 'gray';
+  $('pjList').innerHTML = d.items.map(x => `
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div style="min-width:0"><b style="font-size:calc(15px * var(--fs-scale))">${h(x.name)}</b>
+          <span class="pill ${pill(x.status)}">${h(x.status)}</span>
+          <div class="muted" style="margin-top:4px">客户 ${h(x.customer_name || '—')} · 申报人 ${h(x.user_name)}
+            ${x.expected_amount ? ' · 预计 ' + money(x.expected_amount) : ''}
+            ${x.expected_due_date ? ' · 期望交付 ' + fmtDay(x.expected_due_date) : ''}</div></div>
+        <span class="muted">${fmtDay(x.created_at)}</span>
+      </div>
+      ${x.description ? `<div class="muted" style="margin-top:8px;line-height:1.7">${h(x.description)}</div>` : ''}
+      ${x.review_note ? `<div class="muted" style="margin-top:6px">审批意见：${h(x.review_note)}</div>` : ''}
+      ${x.project_id ? `<div class="muted" style="margin-top:6px">已生成项目：<a href="#" onclick="navTo('project',{pid:${x.project_id}});return false">${h(x.project_name || '#' + x.project_id)}</a></div>` : ''}
+      <div class="row" style="margin-top:10px">
+        ${isMgr && x.status === '待审批'
+          ? `<button class="btn" onclick="reviewProposal(${x.id}, true)">批准立项</button>
+             <button class="btn ghost" onclick="reviewProposal(${x.id}, false)">驳回</button>` : ''}
+        ${!isMgr && x.status === '待审批' ? `<button class="btn ghost" onclick="withdrawProposal(${x.id})">撤回</button>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+window.gotoProposals = () => {
+  _pjTab = 'proposals';
+  document.querySelectorAll('[data-pjtab]').forEach(x => x.classList.toggle('on', x.dataset.pjtab === 'proposals'));
+  navTo('projects');
+};
+
+window.newProposal = async () => {
+  const comps = await api('/api/companies?size=200').catch(() => ({items: []}));
+  if (!await uiCustom({
+    title: '申报项目', sub: '把你在客户那边发现的机会报给管理层，批准后自动立项',
+    body: `
+      <div class="f"><label>客户企业</label>
+        <input id="prCust" list="prCustList" placeholder="输入或选择客户企业">
+        <datalist id="prCustList">${(comps.items || []).map(c => `<option value="${h(c.name)}"></option>`).join('')}</datalist></div>
+      <div class="f"><label>项目名称</label><input id="prName" placeholder="如：倍思 65W 快充 PCB 批量供货"></div>
+      <div class="f"><label>预计金额（元，可选）</label><input id="prAmount" type="number" placeholder="1860000"></div>
+      <div class="f"><label>期望交付日（可选）</label><input id="prDue" type="date"></div>
+      <div class="f"><label>情况说明</label>
+        <textarea id="prDesc" style="width:100%;min-height:88px;padding:8px 12px;border:1px solid var(--field);border-radius:8px;font:inherit"
+          placeholder="客户需求、量级、竞争情况、为什么值得做"></textarea></div>`,
+    okText: '提交申报',
+  })) return;
+  const name = $('prName').value.trim();
+  const custName = $('prCust').value.trim();
+  const comp = (comps.items || []).find(c => c.name === custName);
+  if (!name || !comp) { toast('项目名和客户企业都要填（客户从下拉里选）'); return; }
+  try {
+    await api('/api/proposals', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        name, customer_company_id: comp.id,
+        expected_amount: $('prAmount').value ? +$('prAmount').value : null,
+        expected_due_date: $('prDue').value || null,
+        description: $('prDesc').value || null,
+      }),
+    });
+    toast('申报已提交，等待管理层决策');
+    _pjTab = 'proposals';
+    document.querySelectorAll('[data-pjtab]').forEach(x => x.classList.toggle('on', x.dataset.pjtab === 'proposals'));
+    viewProjects();
+  } catch (e) { /* api() 已提示 */ }
+};
+
+window.reviewProposal = async (id, approve) => {
+  const d = await uiForm({
+    title: approve ? '批准立项' : '驳回申报',
+    sub: approve ? '批准后会自动生成项目，申报人成为项目成员' : '',
+    fields: [{key: 'note', label: approve ? '备注（可选）' : '驳回理由'}],
+    okText: approve ? '批准立项' : '驳回',
+  });
+  if (!d) return;
+  try {
+    const r = await api('/api/proposals/' + id + '/review', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({approve, note: d.note || ''}),
+    });
+    toast(approve ? '已批准，项目已生成' : '已驳回');
+    viewProjects();
+    if (approve && r.project_id) setTimeout(() => navTo('project', {pid: r.project_id}), 400);
+  } catch (e) { /* api() 已提示 */ }
+};
+
+window.withdrawProposal = async id => {
+  if (!await uiConfirm({title: '撤回申报', message: '撤回后可以重新申报，确定吗？', okText: '撤回', danger: true})) return;
+  try {
+    await api('/api/proposals/' + id, {method: 'DELETE'});
+    toast('已撤回申报');
+    viewProjects();
+  } catch (e) { /* api() 已提示 */ }
+};
 
 window.applyProject = async pid => {
   const d = await uiForm({
@@ -3863,6 +3984,7 @@ document.querySelectorAll('[data-ctview]').forEach(b => b.onclick = () => {
 $('ctNew').onclick = newContract;
 $('pjSearch').onclick = viewProjects;
 $('pjNew').onclick = newProject;
+if ($('pjPropose')) $('pjPropose').onclick = newProposal;
 document.querySelectorAll('[data-pjtab]').forEach(b => b.onclick = () => {
   document.querySelectorAll('[data-pjtab]').forEach(x => x.classList.remove('on'));
   b.classList.add('on');

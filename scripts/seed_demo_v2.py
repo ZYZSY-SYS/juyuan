@@ -135,6 +135,15 @@ def main():
         ex("""INSERT INTO project_applications(project_id,user_id,reason)
               VALUES (%s,%s,'我之前做过同类注塑件跟单，想接这个项目的交付')""", p4, staff)
         print("  [apply] staff01 申请加入 p4（待审批）")
+    # 演示「员工申报新项目」：staff01 发现客户机会，上报给 boss01 决策
+    if not one("SELECT id FROM project_proposals WHERE company_id=%s AND user_id=%s AND name LIKE %s",
+               PROVIDER, staff, "%%SMT%%"):
+        ex("""INSERT INTO project_proposals(company_id,customer_company_id,user_id,name,description,
+              expected_amount,expected_due_date) VALUES (%s,%s,%s,%s,%s,%s,%s)""",
+           PROVIDER, CUSTOMER2, staff, "南孚 电池保护板 SMT 代工",
+           "客户产线扩产，保护板 SMT 想外包，月 8 万片，已拿到 BOM 和测试要求",
+           800000, "2027-02-15")
+        print("  [proposal] staff01 申报南孚 SMT 代工（待审批）")
 
     print("== 任务 ==")
     ensure_task(p1, "覆铜板备料", staff, boss, "已完成", "2026-11-28", 100)
