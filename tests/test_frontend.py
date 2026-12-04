@@ -78,3 +78,14 @@ def test_root_declarations_single_line(path):
     for decl in [d.strip() for d in root.group(1).split(";") if d.strip()]:
         lines = [ln for ln in decl.splitlines() if ln.strip()]
         assert len(lines) == 1, f"{PAGES[path]} 的 :root 疑似漏分号：{lines[:2]}"
+
+
+def test_ui_custom_closes_on_cancel():
+    """uiCustom 的取消/确定必须走 _dlgClose，否则弹窗会留在屏幕上（之前踩过）。"""
+    html = (STATIC / "app.html").read_text(encoding="utf-8")
+    assert "m.querySelector('#dlgCancel').onclick = () => _dlgClose(null)" in html
+    assert "m.querySelector('#dlgOk').onclick = () => _dlgClose(true)" in html
+    assert "onclick = () => res(null)" not in html
+    # 取消按钮应是次要样式（ghost），别和主按钮一样蓝
+    assert '<button class="btn ghost" id="dlgCancel">取消</button>' in html
+
