@@ -89,3 +89,11 @@ def test_ui_custom_closes_on_cancel():
     # 取消按钮应是次要样式（ghost），别和主按钮一样蓝
     assert '<button class="btn ghost" id="dlgCancel">取消</button>' in html
 
+
+def test_company_picker_wired():
+    """新建项目 / 申报项目 必须用企业搜索选择器；size=200 会 422 导致选不了企业"""
+    html = (STATIC / "app.html").read_text(encoding="utf-8")
+    assert "function bindCompanyPicker" in html
+    assert "bindCompanyPicker('npCust')" in html
+    assert "bindCompanyPicker('prCust')" in html
+    assert "size=200" not in html

@@ -207,6 +207,14 @@
   .kv .k{color:var(--sub)}
   .kv b{font-weight:600;text-align:right}
 
+  /* 企业选择下拉 */
+  .picker{position:fixed;z-index:130;background:var(--card);border:1px solid var(--line);border-radius:8px;
+          box-shadow:0 12px 32px rgba(16,24,40,.14);max-height:240px;overflow:auto;display:none}
+  .picker .it{padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--line)}
+  .picker .it:last-child{border-bottom:0}
+  .picker .it:hover{background:var(--soft2)}
+  .picker .it b{display:block;font-size:calc(13px * var(--fs-scale));font-weight:600}
+  .picker .it span{display:block;font-size:calc(11px * var(--fs-scale));color:var(--sub)}
   /* 拆解结果卡片 */
   .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
   .bcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;
@@ -2723,6 +2731,7 @@ let _dlgResolve = null;
 function _dlgClose(val) {
   const m = document.getElementById('dlgMask');
   if (m) m.classList.remove('show');
+  document.querySelectorAll('.picker').forEach(el => el.remove());
   if (_dlgResolve) { const r = _dlgResolve; _dlgResolve = null; r(val); }
 }
 function _dlgBind(onOk) {
@@ -3350,13 +3359,10 @@ window.gotoProposals = () => {
 };
 
 window.newProposal = async () => {
-  const comps = await api('/api/companies?size=200').catch(() => ({items: []}));
-  if (!await uiCustom({
+  const dlg = uiCustom({
     title: '申报项目', sub: '把你在客户那边发现的机会报给管理层，批准后自动立项',
     body: `
-      <div class="f"><label>客户企业</label>
-        <input id="prCust" list="prCustList" placeholder="输入或选择客户企业">
-        <datalist id="prCustList">${(comps.items || []).map(c => `<option value="${h(c.name)}"></option>`).join('')}</datalist></div>
+      <div class="f"><label>客户企业</label><input id="prCust" placeholder="输入关键词搜索客户企业"></div>
       <div class="f"><label>项目名称</label><input id="prName" placeholder="如：倍思 65W 快充 PCB 批量供货"></div>
       <div class="f"><label>预计金额（元，可选）</label><input id="prAmount" type="number" placeholder="1860000"></div>
       <div class="f"><label>期望交付日（可选）</label><input id="prDue" type="date"></div>
@@ -3364,16 +3370,17 @@ window.newProposal = async () => {
         <textarea id="prDesc" style="width:100%;min-height:88px;padding:8px 12px;border:1px solid var(--field);border-radius:8px;font:inherit"
           placeholder="客户需求、量级、竞争情况、为什么值得做"></textarea></div>`,
     okText: '提交申报',
-  })) return;
+  });
+  bindCompanyPicker('prCust');
+  if (!await dlg) return;
   const name = $('prName').value.trim();
-  const custName = $('prCust').value.trim();
-  const comp = (comps.items || []).find(c => c.name === custName);
-  if (!name || !comp) { toast('项目名和客户企业都要填（客户从下拉里选）'); return; }
+  const custId = $('prCust').dataset.cid;
+  if (!name || !custId) { toast('项目名和客户企业都要填（客户从下拉里选）'); return; }
   try {
     await api('/api/proposals', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
-        name, customer_company_id: comp.id,
+        name, customer_company_id: +custId,
         expected_amount: $('prAmount').value ? +$('prAmount').value : null,
         expected_due_date: $('prDue').value || null,
         description: $('prDesc').value || null,
@@ -3618,29 +3625,27 @@ window.advanceTask = async (id, status) => {
 
 window.newProject = async () => {
   const mem = await api('/api/org/members');
-  const comps = await api('/api/companies?size=30').catch(() => ({items: []}));
-  if (!await uiCustom({
+  const dlg = uiCustom({
     title: '新建项目', sub: '项目挂在客户名下，交付期可以按合同倒排',
     body: `
       <div class="f"><label>项目名称</label><input id="npName" placeholder="如：倍思 65W 快充 PCB 批量供货"></div>
-      <div class="f"><label>客户企业</label><input id="npCust" list="npCustList" placeholder="输入或选择客户企业">
-        <datalist id="npCustList">${(comps.items || []).map(c => `<option value="${h(c.name)}" data-id="${c.id}"></option>`).join('')}</datalist>
-      </div>
+      <div class="f"><label>客户企业</label><input id="npCust" placeholder="输入关键词搜索客户企业"></div>
       <div class="f"><label>负责人</label><select id="npOwner" style="width:100%;padding:8px 12px;border:1px solid var(--field);border-radius:8px">
         ${mem.items.filter(m => m.is_active).map(m => `<option value="${m.id}">${h(m.real_name)}</option>`).join('')}
       </select></div>
       <div class="f"><label>交付日</label><input id="npDue" type="date"></div>
       <div class="f"><label>说明</label><input id="npDesc" placeholder="可选"></div>`,
     okText: '创建',
-  })) return;
+  });
+  bindCompanyPicker('npCust');
+  if (!await dlg) return;
   const name = $('npName').value.trim();
-  const custName = $('npCust').value.trim();
-  const comp = (comps.items || []).find(c => c.name === custName);
-  if (!name || !comp) { toast('项目名和客户企业都要填（客户从下拉里选）'); return; }
+  const custId = $('npCust').dataset.cid;
+  if (!name || !custId) { toast('项目名和客户企业都要填（客户从下拉里选）'); return; }
   await api('/api/projects', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
-      name, customer_company_id: comp.id, owner_id: +$('npOwner').value,
+      name, customer_company_id: +custId, owner_id: +$('npOwner').value,
       due_date: $('npDue').value || null, description: $('npDesc').value || null,
     }),
   });
@@ -3947,6 +3952,55 @@ window.addChatMember = async () => {
   toast('已拉进群');
   openConversation(conv.id);
 };
+
+function bindCompanyPicker(inputId) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  input.removeAttribute('list');
+  input.setAttribute('autocomplete', 'off');
+  const box = document.createElement('div');
+  box.className = 'picker';
+  document.body.appendChild(box);
+  let timer = null;
+  const close = () => { box.style.display = 'none'; };
+  const place = () => {
+    const r = input.getBoundingClientRect();
+    box.style.left = r.left + 'px';
+    box.style.top = (r.bottom + 4) + 'px';
+    box.style.width = r.width + 'px';
+  };
+  const render = items => {
+    box.innerHTML = items.length
+      ? items.map(c => `<div class="it" data-id="${c.id}" data-name="${encodeURIComponent(c.name)}">
+          <b>${h(c.name)}</b>
+          <span>${h(c.industry || '')}${c.province ? ' · ' + h(c.province) : ''}${c.city ? ' · ' + h(c.city) : ''}</span>
+        </div>`).join('')
+      : '<div class="it"><b>没搜到</b><span>换个关键词试试（支持简称/拼音）</span></div>';
+    box.querySelectorAll('.it[data-id]').forEach(el => el.addEventListener('mousedown', e => {
+      e.preventDefault();
+      input.value = decodeURIComponent(el.dataset.name);
+      input.dataset.cid = el.dataset.id;
+      close();
+    }));
+    place();
+    box.style.display = 'block';
+  };
+  const search = async () => {
+    const q = input.value.trim();
+    try {
+      const d = await api('/api/companies?size=20' + (q ? '&q=' + encodeURIComponent(q) : ''));
+      render(d.items || []);
+    } catch (e) { render([]); }
+  };
+  input.addEventListener('focus', search);
+  input.addEventListener('input', () => {
+    input.dataset.cid = '';
+    clearTimeout(timer);
+    timer = setTimeout(search, 260);
+  });
+  input.addEventListener('blur', () => setTimeout(close, 180));
+  input.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+}
 
 /* 通用自定义弹窗（带 HTML 主体） */
 function uiCustom({title, sub = '', body = '', okText = '确定'}) {
