@@ -121,11 +121,15 @@ def main():
     p4 = ensure_project("倍思 磁吸充电宝外壳注塑", CUSTOMER, None, "打样", "进行中",
                         boss, "2026-12-01", "2027-01-10", 0, "正常",
                         "客户要求 12 月底前完成模具试模")
+    # 另一个还没人申请的项目：用来演示「申请加入」按钮
+    p5 = ensure_project("倍思充电宝外壳喷涂治具", CUSTOMER, None, "方案报价", "进行中",
+                        boss, "2026-12-05", "2027-01-20", 0, "正常",
+                        "喷涂治具 2 套，等客户确认色号")
     with c.cursor() as cur:
         cur.execute("UPDATE contracts SET project_id=%s WHERE id=%s", (p1, c1))
         cur.execute("UPDATE contracts SET project_id=%s WHERE id=%s", (p2, c2))
         cur.execute("UPDATE contracts SET project_id=%s WHERE id=%s", (p3, c3))
-    for pid, uid in ((p1, boss), (p1, staff), (p2, boss), (p2, staff), (p3, boss), (p3, staff), (p4, boss)):
+    for pid, uid in ((p1, boss), (p1, staff), (p2, boss), (p2, staff), (p3, boss), (p3, staff), (p4, boss), (p5, boss)):
         ex("INSERT IGNORE INTO project_members(project_id,user_id,role) VALUES (%s,%s,'成员')", pid, uid)
     if not one("SELECT id FROM project_applications WHERE project_id=%s AND user_id=%s", p4, staff):
         ex("""INSERT INTO project_applications(project_id,user_id,reason)

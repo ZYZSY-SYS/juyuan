@@ -131,3 +131,12 @@ def test_reject_then_reapply(h_owner, h_employee, client):
     again = client.post(f"/api/projects/{NEXT['b']}/apply", headers=h_employee,
                         json={"reason": "重新申请"})
     assert again.status_code == 201 and again.json().get("reapply") is True
+
+def test_withdraw_application(h_employee, client):
+    mine = client.get("/api/applications/mine", headers=h_employee).json()
+    pending = next(x for x in mine["items"] if x["project_id"] == NEXT["b"] and x["status"] == "待审批")
+    r = client.delete(f"/api/applications/{pending['id']}", headers=h_employee)
+    assert r.status_code == 200, r.text
+    opens = client.get("/api/projects/open", headers=h_employee).json()
+    item = next(x for x in opens["items"] if x["id"] == NEXT["b"])
+    assert item["my_app_status"] is None

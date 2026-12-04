@@ -3211,7 +3211,10 @@ let _pjTab = 'mine';
 function openProjectCard(p) {
   const st = p.my_app_status || '';
   let btn;
-  if (st === '待审批') btn = '<button class="btn ghost" disabled>已申请 · 待审批</button>';
+  if (st === '待审批') btn = `<span class="row">
+    <button class="btn ghost" disabled>已申请 · 待审批</button>
+    <button class="btn ghost" onclick="event.stopPropagation();withdrawApply(${p.my_app_id})">撤回</button>
+  </span>`;
   else if (st === '已拒绝') btn = `<button class="btn" onclick="event.stopPropagation();applyProject(${p.id})">重新申请</button>`;
   else btn = `<button class="btn" onclick="event.stopPropagation();applyProject(${p.id})">申请加入</button>`;
   return `<div class="card">
@@ -3279,7 +3282,7 @@ async function viewOpenProjects() {
   const q = new URLSearchParams();
   if ($('pjQ').value.trim()) q.set('q', $('pjQ').value.trim());
   const d = await api('/api/projects/open?' + q.toString());
-  if ($('pjHint')) $('pjHint').textContent = `共 ${d.total} 个可以申请的项目`;
+  if ($('pjHint')) $('pjHint').textContent = `共 ${d.total} 个 · 点「申请加入」提交，已申请的可以撤回`;
   if (!d.total) {
     $('pjList').innerHTML = emptyState({
       icon: 'layers', title: '暂时没有可申请的项目',
@@ -3305,6 +3308,15 @@ window.applyProject = async pid => {
     toast('申请已提交，等待管理层审批');
     if (_currentView === 'project') viewProject(pid); else viewProjects();
   } catch (e) { /* api() 已经弹过错误提示 */ }
+};
+
+window.withdrawApply = async id => {
+  if (!await uiConfirm({title: '撤回申请', message: '撤回后可以重新申请，确定吗？', okText: '撤回', danger: true})) return;
+  try {
+    await api('/api/applications/' + id, {method: 'DELETE'});
+    toast('已撤回申请');
+    if (_currentView === 'project') viewProject(_pid); else viewProjects();
+  } catch (e) { /* api() 已提示 */ }
 };
 
 window.reviewApplication = async (aid, approve) => {

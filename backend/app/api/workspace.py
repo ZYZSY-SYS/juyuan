@@ -487,6 +487,23 @@ def project_applications(pid: int, user: User = Depends(current_user),
     return {"total": len(rows), "items": rows}
 
 
+@router.delete("/applications/{aid}")
+def withdraw_application(aid: int, user: User = Depends(current_user),
+                         db: Session = Depends(get_db)):
+    """申请人撤回自己的待审批申请（撤回后可以重新申请）"""
+    a = db.execute(text("SELECT * FROM project_applications WHERE id=:i AND user_id=:u"),
+                   {"i": aid, "u": user.id}).mappings().first()
+    if not a:
+        raise HTTPException(404, "申请不存在")
+    if a["status"] != "待审批":
+        raise HTTPException(409, f"申请已处理（{a['status']}），不能撤回")
+    db.execute(text("DELETE FROM project_applications WHERE id=:i"), {"i": aid})
+    db.execute(text("INSERT INTO audit_logs(user_id,action,detail) VALUES (:u,'project.apply.withdraw',:d)"),
+               {"u": user.id, "d": f"application#{aid} withdrawn"[:300]})
+    db.commit()
+    return {"ok": True}
+
+
 @router.post("/applications/{aid}/review")
 def review_application(aid: int, body: AppReviewIn, user: User = Depends(current_user),
                        db: Session = Depends(get_db)):
