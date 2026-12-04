@@ -117,12 +117,20 @@ def main():
     p3 = ensure_project("南孚电池保护板 PCB 试产", CUSTOMER2, c3, "需求确认", "进行中",
                         boss, "2026-12-01", "2026-12-28", 15, "正常",
                         "保护板小批量试产，等客户确认 BOM")
+    # 演示「员工申请加入」：只挂负责人，员工可以申请
+    p4 = ensure_project("倍思 磁吸充电宝外壳注塑", CUSTOMER, None, "打样", "进行中",
+                        boss, "2026-12-01", "2027-01-10", 0, "正常",
+                        "客户要求 12 月底前完成模具试模")
     with c.cursor() as cur:
         cur.execute("UPDATE contracts SET project_id=%s WHERE id=%s", (p1, c1))
         cur.execute("UPDATE contracts SET project_id=%s WHERE id=%s", (p2, c2))
         cur.execute("UPDATE contracts SET project_id=%s WHERE id=%s", (p3, c3))
-    for pid, uid in ((p1, boss), (p1, staff), (p2, boss), (p2, staff), (p3, boss), (p3, staff)):
+    for pid, uid in ((p1, boss), (p1, staff), (p2, boss), (p2, staff), (p3, boss), (p3, staff), (p4, boss)):
         ex("INSERT IGNORE INTO project_members(project_id,user_id,role) VALUES (%s,%s,'成员')", pid, uid)
+    if not one("SELECT id FROM project_applications WHERE project_id=%s AND user_id=%s", p4, staff):
+        ex("""INSERT INTO project_applications(project_id,user_id,reason)
+              VALUES (%s,%s,'我之前做过同类注塑件跟单，想接这个项目的交付')""", p4, staff)
+        print("  [apply] staff01 申请加入 p4（待审批）")
 
     print("== 任务 ==")
     ensure_task(p1, "覆铜板备料", staff, boss, "已完成", "2026-11-28", 100)

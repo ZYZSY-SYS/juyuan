@@ -175,7 +175,9 @@ def list_projects(status: str | None = None, customer_company_id: int | None = N
                DATEDIFF(p.due_date, CURDATE()) AS days_left,
                (SELECT COUNT(*) FROM tasks t WHERE t.project_id=p.id AND t.status<>'已完成') AS open_tasks,
                (SELECT COUNT(*) FROM tasks t WHERE t.project_id=p.id) AS total_tasks,
-               (SELECT COUNT(*) FROM project_members m WHERE m.project_id=p.id) AS member_count
+               (SELECT COUNT(*) FROM project_members m WHERE m.project_id=p.id) AS member_count,
+               (SELECT COUNT(*) FROM project_applications a
+                 WHERE a.project_id=p.id AND a.status='待审批') AS pending_apps
         FROM projects p
         LEFT JOIN companies c ON c.id=p.customer_company_id
         LEFT JOIN users u ON u.id=p.owner_id
@@ -216,6 +218,38 @@ def create_project(body: ProjectIn, user: User = Depends(current_user),
     return {"id": pid, "ok": True}
 
 
+@router.get("/projects/open")
+def open_projects(q: str | None = None, user: User = Depends(current_user),
+                  db: Session = Depends(get_db)):
+    """我可以申请加入的项目（本公司、未参与、未结束）"""
+    cid = _need_company(user)
+    if is_manager(db, user) or user.role_code == "admin":
+        # 管理者本来就能看到全部项目，不需要"可申请"列表
+        return {"total": 0, "items": []}
+    where = """p.company_id=:cid AND p.status<>'已完成' AND p.owner_id<>:uid
+               AND NOT EXISTS (SELECT 1 FROM project_members m
+                               WHERE m.project_id=p.id AND m.user_id=:uid)"""
+    params: dict = {"cid": cid, "uid": user.id}
+    if q:
+        where += " AND p.name LIKE :q"
+        params["q"] = f"%{q}%"
+    rows = _rows(db.execute(text(f"""
+        SELECT p.id, p.name, p.stage, p.status, p.progress, p.health, p.due_date,
+               p.customer_company_id, p.owner_id,
+               c.name AS customer_name, u.real_name AS owner_name,
+               DATEDIFF(p.due_date, CURDATE()) AS days_left,
+               (SELECT COUNT(*) FROM project_members m WHERE m.project_id=p.id) AS member_count,
+               a.id AS my_app_id, a.status AS my_app_status, a.reason AS my_app_reason
+        FROM projects p
+        LEFT JOIN companies c ON c.id=p.customer_company_id
+        LEFT JOIN users u ON u.id=p.owner_id
+        LEFT JOIN project_applications a ON a.project_id=p.id AND a.user_id=:uid
+        WHERE {where}
+        ORDER BY p.due_date IS NULL, p.due_date, p.id DESC
+        LIMIT 100"""), params).mappings())
+    return {"total": len(rows), "items": rows}
+
+
 @router.get("/projects/{pid}")
 def project_detail(pid: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
     where, params = _visible_project_sql(db, user)
@@ -227,8 +261,33 @@ def project_detail(pid: int, user: User = Depends(current_user), db: Session = D
         LEFT JOIN users u ON u.id=p.owner_id
         WHERE p.id=:pid AND {where}"""), params).mappings().first()
     if not p:
+        # 同公司、未结束的项目：允许只读预览，方便员工决定要不要申请
+        if user.company_id and user.role_code != "admin":
+            p = db.execute(text("""
+                SELECT p.*, c.name AS customer_name, u.real_name AS owner_name,
+                       DATEDIFF(p.due_date, CURDATE()) AS days_left
+                FROM projects p LEFT JOIN companies c ON c.id=p.customer_company_id
+                LEFT JOIN users u ON u.id=p.owner_id
+                WHERE p.id=:pid AND p.company_id=:cid AND p.status<>'已完成'"""),
+                {"pid": pid, "cid": user.company_id}).mappings().first()
+            if p:
+                p = dict(p)
+                p["preview"] = True
+                p["members"] = []
+                p["tasks"] = []
+                p["reports"] = []
+                p["contract"] = None
+                p["is_member"] = False
+                p["can_review"] = False
+                p["applications"] = []
+                app_row = db.execute(text("""SELECT id,status,reason,created_at FROM project_applications
+                                             WHERE project_id=:p AND user_id=:u"""),
+                                     {"p": pid, "u": user.id}).mappings().first()
+                p["my_application"] = dict(app_row) if app_row else None
+                return p
         raise HTTPException(404, "项目不存在或无权查看")
     p = dict(p)
+    p["preview"] = False
     p["members"] = _rows(db.execute(text("""
         SELECT u.id,u.real_name,u.position,m.role FROM project_members m
         JOIN users u ON u.id=m.user_id WHERE m.project_id=:p ORDER BY m.id"""), {"p": pid}).mappings())
@@ -246,6 +305,23 @@ def project_detail(pid: int, user: User = Depends(current_user), db: Session = D
             FROM contracts WHERE id=:i"""), {"i": p["contract_id"]}).mappings().first() or {})
     else:
         p["contract"] = None
+    # 我是不是成员 / 有没有在申请 / 谁能审批
+    p["is_member"] = (p.get("owner_id") == user.id
+                      or any(m["id"] == user.id for m in p["members"]))
+    app_row = db.execute(text("""SELECT id,status,reason,created_at FROM project_applications
+                                 WHERE project_id=:p AND user_id=:u"""),
+                         {"p": pid, "u": user.id}).mappings().first()
+    p["my_application"] = dict(app_row) if app_row else None
+    p["can_review"] = bool(is_manager(db, user) or p.get("owner_id") == user.id)
+    p["applications"] = []
+    if p["can_review"]:
+        p["applications"] = _rows(db.execute(text("""
+            SELECT a.*, u.real_name AS user_name, u.position AS user_position,
+                   rv.real_name AS reviewer_name
+            FROM project_applications a JOIN users u ON u.id=a.user_id
+            LEFT JOIN users rv ON rv.id=a.reviewed_by
+            WHERE a.project_id=:p
+            ORDER BY a.status<>'待审批', a.id DESC"""), {"p": pid}).mappings())
     return p
 
 
@@ -329,6 +405,116 @@ def report_progress(pid: int, body: ProgressIn, user: User = Depends(current_use
                 "g": body.progress})
     db.commit()
     return {"ok": True, "progress": body.progress}
+
+
+# ---------------------------------------------------------------- 项目申请（员工 → 管理层审批）
+class ApplyIn(BaseModel):
+    reason: str | None = Field(default=None, max_length=300)
+
+
+class AppReviewIn(BaseModel):
+    approve: bool
+    note: str | None = Field(default=None, max_length=200)
+
+
+@router.post("/projects/{pid}/apply", status_code=201)
+def apply_project(pid: int, body: ApplyIn, user: User = Depends(current_user),
+                  db: Session = Depends(get_db)):
+    cid = _need_company(user)
+    p = db.execute(text("SELECT * FROM projects WHERE id=:i AND company_id=:c"),
+                   {"i": pid, "c": cid}).mappings().first()
+    if not p:
+        raise HTTPException(404, "项目不存在")
+    if p["status"] == "已完成":
+        raise HTTPException(409, "项目已结束，不能再申请")
+    if p["owner_id"] == user.id:
+        raise HTTPException(409, "你已经是这个项目的负责人")
+    if db.execute(text("SELECT 1 FROM project_members WHERE project_id=:p AND user_id=:u"),
+                  {"p": pid, "u": user.id}).first():
+        raise HTTPException(409, "你已经是项目成员")
+    exist = db.execute(text("""SELECT id,status FROM project_applications
+                               WHERE project_id=:p AND user_id=:u"""),
+                       {"p": pid, "u": user.id}).mappings().first()
+    if exist:
+        if exist["status"] == "待审批":
+            raise HTTPException(409, "申请已提交，等待管理层审批")
+        if exist["status"] == "已通过":
+            raise HTTPException(409, "申请已通过，你已在项目中")
+        # 被拒过：允许重新申请
+        db.execute(text("""UPDATE project_applications
+                           SET status='待审批', reason=:r, reviewed_by=NULL, review_note=NULL,
+                               reviewed_at=NULL, created_at=NOW() WHERE id=:i"""),
+                   {"r": body.reason, "i": exist["id"]})
+        db.commit()
+        return {"ok": True, "id": exist["id"], "reapply": True}
+    db.execute(text("INSERT INTO project_applications(project_id,user_id,reason) VALUES (:p,:u,:r)"),
+               {"p": pid, "u": user.id, "r": body.reason})
+    aid = db.execute(text("SELECT LAST_INSERT_ID()")).scalar()
+    db.execute(text("INSERT INTO audit_logs(user_id,action,detail) VALUES (:u,'project.apply',:d)"),
+               {"u": user.id, "d": f"project#{pid} application#{aid}"[:300]})
+    db.commit()
+    return {"ok": True, "id": aid}
+
+
+@router.get("/applications/mine")
+def my_applications(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    rows = _rows(db.execute(text("""
+        SELECT a.*, p.name AS project_name, p.stage AS project_stage, p.due_date,
+               DATEDIFF(p.due_date, CURDATE()) AS days_left,
+               rv.real_name AS reviewer_name
+        FROM project_applications a JOIN projects p ON p.id=a.project_id
+        LEFT JOIN users rv ON rv.id=a.reviewed_by
+        WHERE a.user_id=:u ORDER BY a.id DESC LIMIT 100"""), {"u": user.id}).mappings())
+    return {"total": len(rows), "items": rows}
+
+
+@router.get("/projects/{pid}/applications")
+def project_applications(pid: int, user: User = Depends(current_user),
+                         db: Session = Depends(get_db)):
+    cid = _need_company(user)
+    p = db.execute(text("SELECT * FROM projects WHERE id=:i AND company_id=:c"),
+                   {"i": pid, "c": cid}).mappings().first()
+    if not p:
+        raise HTTPException(404, "项目不存在")
+    if not (is_manager(db, user) or p["owner_id"] == user.id):
+        raise HTTPException(403, "只有项目负责人或管理者可以查看申请")
+    rows = _rows(db.execute(text("""
+        SELECT a.*, u.real_name AS user_name, u.position AS user_position,
+               rv.real_name AS reviewer_name
+        FROM project_applications a JOIN users u ON u.id=a.user_id
+        LEFT JOIN users rv ON rv.id=a.reviewed_by
+        WHERE a.project_id=:p ORDER BY a.status<>'待审批', a.id DESC"""), {"p": pid}).mappings())
+    return {"total": len(rows), "items": rows}
+
+
+@router.post("/applications/{aid}/review")
+def review_application(aid: int, body: AppReviewIn, user: User = Depends(current_user),
+                       db: Session = Depends(get_db)):
+    a = db.execute(text("""SELECT a.*, p.company_id, p.owner_id, p.name AS project_name
+                           FROM project_applications a JOIN projects p ON p.id=a.project_id
+                           WHERE a.id=:i"""), {"i": aid}).mappings().first()
+    if not a:
+        raise HTTPException(404, "申请不存在")
+    if user.role_code != "admin" and user.company_id and a["company_id"] != user.company_id:
+        raise HTTPException(403, "只能审批本公司的项目申请")
+    if not (is_manager(db, user) or a["owner_id"] == user.id):
+        raise HTTPException(403, "只有项目负责人或管理者可以审批")
+    if a["user_id"] == user.id:
+        raise HTTPException(400, "不能审批自己的申请")
+    if a["status"] != "待审批":
+        raise HTTPException(409, f"该申请已处理（{a['status']}）")
+    status = "已通过" if body.approve else "已拒绝"
+    db.execute(text("""UPDATE project_applications
+                       SET status=:s, reviewed_by=:u, review_note=:n, reviewed_at=NOW()
+                       WHERE id=:i"""),
+               {"s": status, "u": user.id, "n": body.note, "i": aid})
+    if body.approve:
+        db.execute(text("INSERT IGNORE INTO project_members(project_id,user_id,role) VALUES (:p,:u,'成员')"),
+                   {"p": a["project_id"], "u": a["user_id"]})
+    db.execute(text("INSERT INTO audit_logs(user_id,action,detail) VALUES (:u,'project.apply.review',:d)"),
+               {"u": user.id, "d": f"application#{aid} {status}"[:300]})
+    db.commit()
+    return {"ok": True, "status": status}
 
 
 # ---------------------------------------------------------------- 任务
@@ -583,8 +769,20 @@ def agenda(user: User = Depends(current_user), db: Session = Depends(get_db)):
         JOIN conversation_members cm ON cm.conversation_id=m.conversation_id AND cm.user_id=:u
         WHERE m.from_user_id<>:u AND (cm.last_read_at IS NULL OR m.created_at>cm.last_read_at)"""),
         {"u": user.id}).scalar() or 0
+    # 待审批：员工申请加入项目
+    pending_apps = []
+    mgr = is_manager(db, user)
+    if mgr and user.company_id:
+        pending_apps = _rows(db.execute(text("""
+            SELECT a.id, a.reason, a.created_at, u.real_name AS user_name, u.position AS user_position,
+                   p.id AS project_id, p.name AS project_name
+            FROM project_applications a
+            JOIN projects p ON p.id=a.project_id
+            JOIN users u ON u.id=a.user_id
+            WHERE a.status='待审批' AND p.company_id=:cid
+            ORDER BY a.id DESC LIMIT 20"""), {"cid": user.company_id}).mappings())
     return {"tasks": tasks, "contracts": contracts, "pending_reports": pending_reports,
-            "unread": unread, "is_manager": is_manager(db, user)}
+            "pending_apps": pending_apps, "unread": unread, "is_manager": mgr}
 
 
 # ---------------------------------------------------------------- 显示偏好

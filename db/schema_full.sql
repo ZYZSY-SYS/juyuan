@@ -778,3 +778,18 @@ CREATE TABLE IF NOT EXISTS `conversation_members` (
   UNIQUE KEY `uk_cm` (`conversation_id`,`user_id`),
   KEY `idx_cm_user` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE IF NOT EXISTS `project_applications` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `project_id` int NOT NULL,
+  `user_id` int NOT NULL,
+  `reason` varchar(300) DEFAULT NULL,
+  `status` varchar(10) NOT NULL DEFAULT '待审批' COMMENT '待审批/已通过/已拒绝',
+  `reviewed_by` int DEFAULT NULL,
+  `review_note` varchar(200) DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `reviewed_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_pa` (`project_id`,`user_id`),
+  KEY `idx_pa_user` (`user_id`),
+  KEY `idx_pa_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

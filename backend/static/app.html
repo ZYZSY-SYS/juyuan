@@ -440,6 +440,11 @@
     <!-- 项目 -->
     <div id="v-projects" class="hide">
       <div class="card">
+        <div class="row" style="margin-bottom:10px">
+          <button class="tab on" data-pjtab="mine">我的项目</button>
+          <button class="tab hide" data-pjtab="open" id="pjOpenTab">可申请 <span class="chip p" id="pjOpenCount"></span></button>
+          <span class="muted" id="pjHint" style="margin-left:auto"></span>
+        </div>
         <div class="filters">
           <input id="pjQ" placeholder="项目名 / 客户" style="min-width:190px">
           <select id="pjStatus"><option value="">全部状态</option><option>进行中</option><option>已完成</option><option>已暂停</option></select>
@@ -454,6 +459,7 @@
     <!-- 项目详情 -->
     <div id="v-project" class="hide">
       <div id="pjHead"></div>
+      <div id="pjApps" class="hide"></div>
       <div class="card"><h3>路线图（按合同交付日倒排）</h3><div id="pjRoadmap" class="roadmap"></div></div>
       <div class="grid2">
         <div class="card"><h3>任务 <span class="muted" id="pjTaskCount"></span></h3><div id="pjTasks"></div></div>
@@ -2100,6 +2106,7 @@ $('cmask').onclick = e => { if (e.target === $('cmask')) $('cmask').classList.re
 function navTo(view, params = {}) {
   if (params.cid) _targetCid = +params.cid;
   if (params.deal) _targetDeal = +params.deal;
+  if (params.pid) _pid = +params.pid;
   const q = new URLSearchParams(Object.assign({ view }, params));
   history.replaceState(null, '', '/app?' + q.toString());
   return gotoView(view);
@@ -2886,7 +2893,7 @@ async function viewDashboard() {
   const kpis = [
     [ag.tasks.length, '今日待办'],
     [active.length, '进行中项目'],
-    [ag.pending_reports.length, '待我点评'],
+    [ag.pending_reports.length + (ag.pending_apps || []).length, '待我处理'],
     [ag.unread, '未读消息'],
   ];
   $('kpis').innerHTML = kpis.map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
@@ -2919,17 +2926,25 @@ async function viewDashboard() {
       <div style="text-align:right;min-width:64px"><b style="font-size:calc(13px * var(--fs-scale))">${p.progress}%</b>${dayPill(p.days_left)}</div>
     </div>`).join('') : '<p class="muted">还没有进行中的项目。</p>';
 
-  if (ag.is_manager && ag.pending_reports.length) {
-    $('teamPending').innerHTML = ag.pending_reports.map(r => `
+  const pend = [];
+  if (ag.is_manager) {
+    (ag.pending_apps || []).forEach(a => pend.push(`
+      <div class="list-item">
+        <span class="chip p">申请</span>
+        <div class="grow"><div class="tt">${h(a.user_name)} 申请加入「${h(a.project_name)}」</div>
+          <div class="ss">${h(a.reason || '（没填理由）')}</div></div>
+        <button class="btn ghost" onclick="event.stopPropagation();navTo('project',{pid:${a.project_id}})">去审批</button>
+      </div>`));
+    (ag.pending_reports || []).forEach(r => pend.push(`
       <div class="list-item">
         <span class="chip p">${h(r.type)}</span>
         <div class="grow"><div class="tt">${h(r.user_name)} · ${h(r.project_name || '未关联项目')}</div>
           <div class="ss">${h((r.content || '').slice(0, 48))}</div></div>
         <button class="btn ghost" onclick="event.stopPropagation();reviewReport(${r.id})">点评</button>
-      </div>`).join('');
-  } else {
-    $('teamPending').innerHTML = `<p class="muted">${ag.is_manager ? '暂无待点评的汇报。' : '你目前没有下级，这里显示你收到的提醒。'}</p>`;
+      </div>`));
   }
+  $('teamPending').innerHTML = pend.length ? pend.join('')
+    : `<p class="muted">${ag.is_manager ? '暂无待处理的申请或汇报。' : '你目前没有下级，这里显示你收到的提醒。'}</p>`;
 
   $('ctRemind').innerHTML = ag.contracts.length ? ag.contracts.slice(0, 5).map(c => `
     <div class="list-item" onclick="openContractCenter(${c.id})">
@@ -3116,32 +3131,127 @@ window.newContract = async () => {
 };
 
 /* ---------- 项目 ---------- */
+let _pjTab = 'mine';
+
+function openProjectCard(p) {
+  const st = p.my_app_status || '';
+  let btn;
+  if (st === '待审批') btn = '<button class="btn ghost" disabled>已申请 · 待审批</button>';
+  else if (st === '已拒绝') btn = `<button class="btn" onclick="event.stopPropagation();applyProject(${p.id})">重新申请</button>`;
+  else btn = `<button class="btn" onclick="event.stopPropagation();applyProject(${p.id})">申请加入</button>`;
+  return `<div class="card">
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div style="min-width:0"><b style="font-size:calc(15px * var(--fs-scale))">${h(p.name)}</b>
+        <div class="muted" style="margin-top:4px">${h(p.customer_name || '')} · 负责人 ${h(p.owner_name || '')}</div></div>
+      <div style="text-align:right">${statusPill(p.health)}
+        <div class="muted" style="margin-top:4px">交付 ${p.due_date ? fmtDay(p.due_date) : '—'} ${dayPill(p.days_left)}</div></div>
+    </div>
+    <div class="progress" style="margin-top:12px"><i style="width:${p.progress}%"></i></div>
+    <div class="row" style="justify-content:space-between;margin-top:8px">
+      <span class="muted">${h(p.stage)} · 进度 ${p.progress}% · ${p.member_count} 人</span>
+      ${btn}
+    </div>
+    ${p.my_app_reason ? `<div class="muted" style="margin-top:6px">申请理由：${h(p.my_app_reason)}</div>` : ''}
+  </div>`;
+}
+
 async function viewProjects() {
   $('pjList').innerHTML = skeletonCards(3);
+  const openTab = $('pjOpenTab');
+  if (openTab) openTab.classList.toggle('hide', !_me || _me.can_manage_team);
+  if (_pjTab === 'open') {
+    await viewOpenProjects();
+  } else {
+    const q = new URLSearchParams();
+    if ($('pjQ').value.trim()) q.set('q', $('pjQ').value.trim());
+    if ($('pjStatus').value) q.set('status', $('pjStatus').value);
+    const d = await api('/api/projects?' + q.toString());
+    if (!d.total) {
+      $('pjList').innerHTML = emptyState({icon: 'layers', title: '还没有项目', hint: '点右上角新建项目，把客户合同变成可执行的交付计划'});
+    } else {
+      $('pjList').innerHTML = d.items.map(p => `
+        <div class="card" style="cursor:pointer" onclick="navTo('project',{pid:${p.id}})">
+          <div class="row" style="justify-content:space-between;align-items:flex-start">
+            <div style="min-width:0"><b style="font-size:calc(15px * var(--fs-scale))">${h(p.name)}</b>
+              ${p.pending_apps ? `<span class="chip p" style="margin-left:6px">${p.pending_apps} 人申请</span>` : ''}
+              <div class="muted" style="margin-top:4px">${h(p.customer_name || '')}${p.contract_no ? ' · ' + h(p.contract_no) : ''}
+                ${p.owner_name ? ' · 负责人 ' + h(p.owner_name) : ''}</div></div>
+            <div style="text-align:right">${statusPill(p.health)}
+              <div class="muted" style="margin-top:4px">交付 ${p.due_date ? fmtDay(p.due_date) : '—'} ${dayPill(p.days_left)}</div></div>
+          </div>
+          <div class="progress" style="margin-top:12px"><i style="width:${p.progress}%"></i></div>
+          <div class="row" style="justify-content:space-between;margin-top:6px">
+            <span class="muted">${h(p.stage)} · 进度 ${p.progress}%</span>
+            <span class="muted">待办 ${p.open_tasks}/${p.total_tasks} · ${p.member_count} 人</span>
+          </div>
+        </div>`).join('');
+    }
+  }
+  // 头像旁边显示可申请数量（员工才需要）
+  if (!_me || !_me.can_manage_team) {
+    api('/api/projects/open').then(d => {
+      const el = $('pjOpenCount');
+      if (!el) return;
+      el.textContent = d.total ? String(d.total) : '';
+      el.style.display = d.total ? 'inline-block' : 'none';
+    }).catch(() => {});
+  } else if ($('pjHint')) {
+    $('pjHint').textContent = '';
+  }
+}
+
+async function viewOpenProjects() {
   const q = new URLSearchParams();
   if ($('pjQ').value.trim()) q.set('q', $('pjQ').value.trim());
-  if ($('pjStatus').value) q.set('status', $('pjStatus').value);
-  const d = await api('/api/projects?' + q.toString());
+  const d = await api('/api/projects/open?' + q.toString());
+  if ($('pjHint')) $('pjHint').textContent = `共 ${d.total} 个可以申请的项目`;
   if (!d.total) {
-    $('pjList').innerHTML = emptyState({icon: 'layers', title: '还没有项目', hint: '点右上角新建项目，把客户合同变成可执行的交付计划'});
+    $('pjList').innerHTML = emptyState({
+      icon: 'layers', title: '暂时没有可申请的项目',
+      hint: '等管理层新建项目后，这里会出现你可以申请加入的项目',
+    });
     return;
   }
-  $('pjList').innerHTML = d.items.map(p => `
-    <div class="card" style="cursor:pointer" onclick="navTo('project',{pid:${p.id}})">
-      <div class="row" style="justify-content:space-between;align-items:flex-start">
-        <div style="min-width:0"><b style="font-size:calc(15px * var(--fs-scale))">${h(p.name)}</b>
-          <div class="muted" style="margin-top:4px">${h(p.customer_name || '')}${p.contract_no ? ' · ' + h(p.contract_no) : ''}
-            ${p.owner_name ? ' · 负责人 ' + h(p.owner_name) : ''}</div></div>
-        <div style="text-align:right">${statusPill(p.health)}
-          <div class="muted" style="margin-top:4px">交付 ${p.due_date ? fmtDay(p.due_date) : '—'} ${dayPill(p.days_left)}</div></div>
-      </div>
-      <div class="progress" style="margin-top:12px"><i style="width:${p.progress}%"></i></div>
-      <div class="row" style="justify-content:space-between;margin-top:6px">
-        <span class="muted">${h(p.stage)} · 进度 ${p.progress}%</span>
-        <span class="muted">待办 ${p.open_tasks}/${p.total_tasks} · ${p.member_count} 人</span>
-      </div>
-    </div>`).join('');
+  $('pjList').innerHTML = d.items.map(openProjectCard).join('');
 }
+
+window.applyProject = async pid => {
+  const d = await uiForm({
+    title: '申请加入项目', sub: '写一句你能负责什么，管理层审批后你就能进入项目',
+    fields: [{key: 'reason', label: '申请理由', placeholder: '如：我做过同类注塑件跟单，可以负责交付'}],
+    okText: '提交申请',
+  });
+  if (!d) return;
+  try {
+    await api('/api/projects/' + pid + '/apply', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({reason: d.reason || ''}),
+    });
+    toast('申请已提交，等待管理层审批');
+    if (_currentView === 'project') viewProject(pid); else viewProjects();
+  } catch (e) { /* api() 已经弹过错误提示 */ }
+};
+
+window.reviewApplication = async (aid, approve) => {
+  let note = '';
+  if (approve) {
+    if (!await uiConfirm({
+      title: '同意加入', message: '同意后对方会成为项目成员，可以查看任务并提交进度。', okText: '同意'
+    })) return;
+  } else {
+    const d = await uiForm({title: '拒绝申请', fields: [{key: 'note', label: '理由（可选）'}], okText: '拒绝'});
+    if (!d) return;
+    note = d.note || '';
+  }
+  try {
+    await api('/api/applications/' + aid + '/review', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({approve, note}),
+    });
+    toast(approve ? '已同意加入' : '已拒绝申请');
+    viewProject(_pid);
+  } catch (e) { /* api() 已经弹过错误提示 */ }
+};
 
 async function viewProject(pid) {
   $('pjHead').innerHTML = '<div class="card"><div class="skel skel-line" style="width:40%"></div></div>';
@@ -3161,12 +3271,54 @@ async function viewProject(pid) {
     <div class="progress" style="margin-top:14px"><i style="width:${p.progress}%"></i></div>
     <div class="row" style="justify-content:space-between;margin-top:10px">
       <span class="muted">当前阶段：${h(p.stage)} · 进度 ${p.progress}%</span>
-      <span class="row">
+      ${(p.is_member || p.can_review) ? `<span class="row">
         <button class="btn ghost" onclick="updateProgress(${p.id}, ${p.progress})">更新进度</button>
         <button class="btn ghost" onclick="newTaskFor(${p.id})">新建任务</button>
-      </span>
+      </span>` : ''}
     </div>
   </div>`;
+  // 申请状态 / 申请入口（非成员）
+  let joinBox = '';
+  if (p.preview) {
+    joinBox = `<div class="card" style="border-color:var(--pri-line)">
+      <div class="muted">只读预览：申请通过后，才能查看任务、汇报和提交进度。</div></div>`;
+  }
+  if (!p.is_member && !p.can_review) {
+    const st = p.my_application ? p.my_application.status : '';
+    if (st === '待审批') {
+      joinBox += `<div class="card" style="border-color:var(--pri-line)">
+        <div class="row" style="justify-content:space-between">
+          <span>你的加入申请 <span class="pill warn">待审批</span>${p.my_application.reason ? `<span class="muted"> · ${h(p.my_application.reason)}</span>` : ''}</span>
+          <span class="muted">等待管理层处理</span>
+        </div></div>`;
+    } else {
+      joinBox += `<div class="card"><div class="row" style="justify-content:space-between">
+        <span class="muted">${st === '已拒绝' ? '上次申请被拒绝，可以重新申请' : '你还不是这个项目的成员'}</span>
+        <button class="btn" onclick="applyProject(${p.id})">${st === '已拒绝' ? '重新申请' : '申请加入项目'}</button>
+      </div></div>`;
+    }
+  }
+  $('pjHead').insertAdjacentHTML('beforeend', joinBox);
+
+  // 负责人 / 管理者：审批加入申请
+  const apps = p.applications || [];
+  if (p.can_review && apps.length) {
+    $('pjApps').classList.remove('hide');
+    $('pjApps').innerHTML = `<div class="card"><h3>加入申请（${apps.length}）</h3>` + apps.map(a => `
+      <div class="list-item">
+        <div class="grow"><div class="tt">${h(a.user_name)}${a.user_position ? ' · ' + h(a.user_position) : ''}
+          <span class="pill ${a.status === '待审批' ? 'warn' : a.status === '已通过' ? 'ok' : 'gray'}">${h(a.status)}</span></div>
+          <div class="ss">${h(a.reason || '（没填理由）')}${a.review_note ? ' · 审批意见：' + h(a.review_note) : ''}</div></div>
+        ${a.status === '待审批'
+          ? `<span class="row"><button class="btn" onclick="reviewApplication(${a.id}, true)">同意</button>
+             <button class="btn ghost" onclick="reviewApplication(${a.id}, false)">拒绝</button></span>`
+          : `<span class="muted">${h(a.reviewer_name || '')}</span>`}
+      </div>`).join('') + '</div>';
+  } else {
+    $('pjApps').classList.add('hide');
+    $('pjApps').innerHTML = '';
+  }
+
   const stages = ['需求确认', '方案报价', '打样', '批量生产', '交付验收', '已完成'];
   const idx = Math.max(0, stages.indexOf(p.stage));
   $('pjRoadmap').innerHTML = stages.map((s, i) =>
@@ -3624,6 +3776,12 @@ document.querySelectorAll('[data-ctview]').forEach(b => b.onclick = () => {
 $('ctNew').onclick = newContract;
 $('pjSearch').onclick = viewProjects;
 $('pjNew').onclick = newProject;
+document.querySelectorAll('[data-pjtab]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-pjtab]').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  _pjTab = b.dataset.pjtab;
+  viewProjects();
+});
 $('pjQ').addEventListener('keydown', e => { if (e.key === 'Enter') viewProjects(); });
 document.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => {
   document.querySelectorAll('[data-tk]').forEach(x => x.classList.remove('on'));
